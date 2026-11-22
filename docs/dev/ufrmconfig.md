@@ -25,6 +25,7 @@ O form não aplica as configurações em outros componentes; quem chama é respo
   `TfrmMain.GravarConfigPosPrinter`.
 - Seção `DANFE`: chave `Componente` (`RL`, `ESCPOS`, `FORTES`, `FORTESA4`), na mesma ordem dos itens de `cbxDANFE`.
 - Seção `Emitente`: dados do emissor, lidos e gravados diretamente no INI (ver abaixo).
+- Seção `ConsultaCNPJ`: configuração do `ACBrConsultaCNPJ1` do [frmEmissaoNFe](ufrmemissaonfe.md) (ver abaixo).
 
 ### Seção `Emitente`
 
@@ -45,6 +46,21 @@ O form não aplica as configurações em outros componentes; quem chama é respo
 Os textos são gravados sem espaços nas pontas (`Trim`). Por enquanto, a seção só é lida e gravada pelo
 `frmConfig`: nenhum outro ponto da aplicação usa os dados do emitente.
 
+### Seção `ConsultaCNPJ`
+
+| Chave             | Controle                         | Formato gravado                                        |
+|-------------------|----------------------------------|--------------------------------------------------------|
+| `Provedor`        | `cbxConsultaCNPJProvedor`        | `Ord(TACBrCNPJProvedorWS)`; padrão `cwsCNPJWS` (3)     |
+| `Usuario`         | `edtConsultaCNPJUsuario`         | Texto                                                  |
+| `Senha`           | `edtConsultaCNPJSenha`           | Como a senha do certificado no ACBr: `EncodeBase64(StrCrypt(Senha, ChaveCryptINI))`, ou só Base64 sem `ChaveCryptINI` |
+| `DefasagemMaximo` | `speConsultaCNPJDefasagemMaximo` | Inteiro (dias); padrão 999                             |
+| `IniServicos`     | `edtConsultaCNPJIniServicos`     | Caminho do `ACBrConsultaCNPJServicos.ini`; vazio usa o da pasta do executável |
+| `PesquisarIBGE`   | `chkConsultaCNPJPesquisarIBGE`   | Booleano; padrão `True`                                |
+
+Os padrões são os mesmos do `ACBrConsultaCNPJ1` no `ufrmemissaonfe.lfm`. O proxy da consulta é o mesmo dos
+webservices (aba WebServices, seção `Proxy`), sem campos próprios. Sem `ChaveCryptINI` (o caso atual do projeto), a
+senha fica apenas em Base64: não está em texto puro, mas não é criptografia.
+
 ### Controles
 
 | Tipo de configuração | Controle                                              |
@@ -60,7 +76,7 @@ Os textos são gravados sem espaços nas pontas (`Trim`). Por enquanto, a seçã
 (`TpcnModeloDF`, `TpcnVersaoDF`, `TpcnTipoEmissao`, `TpcnVersaoQrCode`, `TForcarGeracaoTag`,
 `TSSLCryptLib`, `TSSLHttpLib`, `TSSLXmlSignLib`, `TpcnTipoAmbiente`, `TSSLType`,
 `TTimeZoneModoDeteccao`, `TACBrPosPrinterModelo`, `TACBrPosPaginaCodigo`, `TACBrPosTipoCorte`,
-`TACBrPosDirecao`). Se o ACBr alterar um desses tipos, os itens correspondentes no `.lfm` devem ser revisados.
+`TACBrPosDirecao`, `TACBrCNPJProvedorWS`). Se o ACBr alterar um desses tipos, os itens correspondentes no `.lfm` devem ser revisados.
 
 ### Abas
 
@@ -73,6 +89,7 @@ Os textos são gravados sem espaços nas pontas (`Trim`). Por enquanto, a seçã
 | Arquivos      | Pastas (logs, schemas, NFe, eventos, inutilizações, downloads), arquivos de serviços/municípios, opções de separação |
 | Impressora    | Configurações do `ACBrPosPrinter` (porta, página de código, barras, QR Code, logotipo, gaveta, modo página) |
 | DANFE         | Componente de DANFE usado pelo `ACBrNFe1` do `frmMain`                    |
+| Consulta CNPJ | Provedor, credenciais, defasagem, arquivo de serviços e pesquisa do IBGE do `ACBrConsultaCNPJ` |
 
 Layout: cada aba tem um `TScrollBox` com `TGroupBox` alinhados ao topo, usando `ChildSizing`
 (duas colunas: rótulo e editor) para dimensionamento automático.
@@ -94,9 +111,11 @@ Layout: cada aba tem um `TScrollBox` com `TGroupBox` alinhados ao topo, usando `
 | Método                                  | Descrição                                          |
 |-----------------------------------------|----------------------------------------------------|
 | `CarregarEmitente` / `SalvarEmitente`   | Seção `Emitente` do INI ↔ aba Emitente. São protegidos para os testes acessarem por uma subclasse, sem abrir o form em modal |
+| `CarregarConsultaCNPJ` / `SalvarConsultaCNPJ` | Seção `ConsultaCNPJ` do INI ↔ aba Consulta CNPJ (protegidos pelo mesmo motivo) |
 
 ## Testes
 
 `tests/tstfrmconfig.pas` (projeto `tests/nfestudiotests.lpi`). Usa `TfrmConfigTeste`, uma subclasse que expõe
-`CarregarEmitente`/`SalvarEmitente`, e um `TMemIniFile` em memória. Confere a carga com máscaras, a gravação
-sem máscara, o INI vazio (CEP, CRT e UF sem valor) e o CNPJ alfanumérico.
+`CarregarEmitente`/`SalvarEmitente` e `CarregarConsultaCNPJ`/`SalvarConsultaCNPJ`, e um `TMemIniFile` em memória.
+Confere a carga com máscaras, a gravação sem máscara, o INI vazio (CEP, CRT e UF sem valor), o CNPJ alfanumérico e,
+na consulta de CNPJ, os padrões, a gravação e leitura e a senha com e sem `ChaveCryptINI`.

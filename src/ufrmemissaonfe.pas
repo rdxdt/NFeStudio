@@ -5,14 +5,17 @@ unit ufrmemissaonfe;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls,
-  Grids, Spin, IniFiles, DateTimePicker, ACBrNFe, ACBrNFe.Classes, uemissaonfe;
+  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls,
+  ComCtrls, Grids, Spin, IniFiles, DateTimePicker, ACBrNFe, ACBrConsultaCNPJ,
+  ACBrValidador, ACBrNFe.Classes, uemissaonfe,StrUtils;
 
 type
 
   { TfrmEmissaoNFe }
 
   TfrmEmissaoNFe = class(TForm)
+    ACBrConsultaCNPJ1: TACBrConsultaCNPJ;
+    ACBrValidador1: TACBrValidador;
     tbrAcoes: TToolBar;
     tbtNovo: TToolButton;
     tbtAbrir: TToolButton;
@@ -443,6 +446,7 @@ type
     dlgAbrirXML: TOpenDialog;
     dlgSalvarXML: TSaveDialog;
     ACBrNFe1: TACBrNFe;
+    procedure edtDestCNPJCPFExit(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure tbtNovoClick(Sender: TObject);
     procedure tbtAbrirClick(Sender: TObject);
@@ -500,6 +504,7 @@ type
     procedure GravarItemAtual;
     procedure AjustarTela;
     procedure NovaNotaDaConfiguracao;
+    procedure LerConfigConsultaCNPJ(Ini: TCustomIniFile);
   public
     procedure Iniciar(Ini: TCustomIniFile);
     procedure CarregarTela;
@@ -517,6 +522,7 @@ type
 function CodigoDoTexto(const Texto: string): string;
 function CodigoSelecionado(Combo: TComboBox): string;
 function IndiceDoCodigo(Itens: TStrings; const Codigo: string): integer;
+function IndiceDaUF(Itens: TStrings; const UF: string): integer;
 procedure SelecionarCodigo(Combo: TComboBox; const Codigo: string);
 function ValorDoTexto(const Texto: string): Double;
 
@@ -526,13 +532,15 @@ var
 implementation
 
 uses
-  Math, DateUtils, ACBrUtil.Strings, ACBrUtil.Base, ACBrValidador, ACBrDFeUtil, pcnConversao,
-  pcnConversaoNFe, ACBrDFe.Conversao;
+  Math, DateUtils, ACBrUtil.Strings, ACBrUtil.Base, ACBrDFeUtil, pcnConversao,
+  pcnConversaoNFe, ACBrDFe.Conversao, ACBrUtil.FilesIO, synacode;
 
 {$R *.lfm}
 
 const
   FORMATO_DATA = 'dd/mm/yyyy';
+  // mesma seção gravada pelo ufrmconfig
+  SECAO_CONSULTACNPJ = 'ConsultaCNPJ';
   // colunas das grades (mesma ordem do .lfm)
   COL_ITEM_NITEM = 0;
   COL_PAG_INDPAG = 0;
@@ -600,6 +608,12 @@ begin
     if CodigoDoTexto(Itens[I]) = Codigo then
       Exit(I);
   Result := -1;
+end;
+
+function IndiceDaUF(Itens: TStrings; const UF: string): integer;
+begin
+  // a consulta de CNPJ pode devolver a sigla com espaços ou em minúsculas
+  Result := Itens.IndexOf(UpperCase(Trim(UF)));
 end;
 
 procedure SelecionarCodigo(Combo: TComboBox; const Codigo: string);
@@ -726,13 +740,80 @@ begin
   pgcItem.ActivePage := tabItemProduto;
 end;
 
+procedure TfrmEmissaoNFe.edtDestCNPJCPFExit(Sender: TObject);
+begin
+  if Length(edtDestCNPJCPF.Text) = 0 then
+    Exit;
+  if Length(edtDestCNPJCPF.Text) = 11 then
+    ACBrValidador1.TipoDocto:= docCPF;
+  if Length(edtDestCNPJCPF.Text) = 14 then
+    ACBrValidador1.TipoDocto:= docCNPJ;
+  ACBrValidador1.Documento:= edtDestCNPJCPF.Text;
+  if not ACBrValidador1.Validar then
+  begin
+    MessageDlg('O CNPJ/CPF do destinatário é inválido',mtWarning,[mbOk],0);
+    Exit;
+  end;
+  if ACBrValidador1.TipoDocto = docCNPJ then
+  begin
+    if MessageDlg('Você deseja consultar online os dados do CNPJ digitado?',mtConfirmation,[mbYes,mbNo],0) = mrNo then
+      Exit;
+    if not ACBrConsultaCNPJ1.Consulta(edtDestCNPJCPF.Text) then
+    begin
+      MessageDlg('Erro ao consultar os dados do CNPJ',mtError,[mbOk],0);
+      Exit;
+    end;
+    edtDestXNome.Text := ACBrConsultaCNPJ1.RazaoSocial;
+    edtDestIE.Text := ACBrConsultaCNPJ1.InscricaoEstadual;
+    edtDestEmail.Text := ACBrConsultaCNPJ1.EndEletronico;
+    edtDestXLgr.Text := ACBrConsultaCNPJ1.Endereco;
+    edtDestNro.Text := ACBrConsultaCNPJ1.Numero;
+    edtDestXCpl.Text:= ACBrConsultaCNPJ1.Complemento;
+    edtDestXBairro.Text := ACBrConsultaCNPJ1.Bairro;
+    speDestCMun.Text:= ACBrConsultaCNPJ1.IBGE_Municipio;
+    edtDestXMun.Text := ACBrConsultaCNPJ1.Cidade;
+    cbxDestUF.ItemIndex := IndiceDaUF(cbxDestUF.Items, ACBrConsultaCNPJ1.UF);
+    edtDestCEP.Text := ACBrConsultaCNPJ1.CEP;
+    edtDestFone.Text := ACBrConsultaCNPJ1.Telefone;
+    // ItemIndex por código não dispara OnChange; chamado por último porque relê a tela inteira
+    cbxDestUFChange(cbxDestUF);
+  end;
+end;
+
 procedure TfrmEmissaoNFe.Iniciar(Ini: TCustomIniFile);
 begin
   // mesmas configurações do ACBrNFe do frmMain (certificado, ambiente, UF, paths)
   ACBrNFe1.Configuracoes.LerIni(Ini);
+  LerConfigConsultaCNPJ(Ini);
   FEmissao.NovaNota(Ini);
   FItemAtual := -1;
   CarregarTela;
+end;
+
+procedure TfrmEmissaoNFe.LerConfigConsultaCNPJ(Ini: TCustomIniFile);
+var
+  Senha: string;
+begin
+  // chaves ausentes mantêm o valor definido no .lfm
+  ACBrConsultaCNPJ1.Provedor := TACBrCNPJProvedorWS(Ini.ReadInteger(SECAO_CONSULTACNPJ, 'Provedor',
+    Ord(ACBrConsultaCNPJ1.Provedor)));
+  ACBrConsultaCNPJ1.Usuario := Ini.ReadString(SECAO_CONSULTACNPJ, 'Usuario', ACBrConsultaCNPJ1.Usuario);
+  // mesma codificação da senha do certificado no ACBr (TCertificadosConf.LerIni)
+  Senha := DecodeBase64(Ini.ReadString(SECAO_CONSULTACNPJ, 'Senha', ''));
+  if ACBrNFe1.Configuracoes.ChaveCryptINI <> '' then
+    Senha := StrCrypt(Senha, ACBrNFe1.Configuracoes.ChaveCryptINI);
+  ACBrConsultaCNPJ1.Senha := Senha;
+  ACBrConsultaCNPJ1.DefasagemMaximo := Ini.ReadInteger(SECAO_CONSULTACNPJ, 'DefasagemMaximo',
+    ACBrConsultaCNPJ1.DefasagemMaximo);
+  ACBrConsultaCNPJ1.PesquisarIBGE := Ini.ReadBool(SECAO_CONSULTACNPJ, 'PesquisarIBGE',
+    ACBrConsultaCNPJ1.PesquisarIBGE);
+  // vazio faz o ACBr usar o arquivo padrão na pasta do executável
+  ACBrConsultaCNPJ1.IniServicos := Ini.ReadString(SECAO_CONSULTACNPJ, 'IniServicos', '');
+  // proxy compartilhado com os webservices da NF-e (já lido por Configuracoes.LerIni)
+  ACBrConsultaCNPJ1.ProxyHost := ACBrNFe1.Configuracoes.WebServices.ProxyHost;
+  ACBrConsultaCNPJ1.ProxyPort := ACBrNFe1.Configuracoes.WebServices.ProxyPort;
+  ACBrConsultaCNPJ1.ProxyUser := ACBrNFe1.Configuracoes.WebServices.ProxyUser;
+  ACBrConsultaCNPJ1.ProxyPass := ACBrNFe1.Configuracoes.WebServices.ProxyPass;
 end;
 
 procedure TfrmEmissaoNFe.NovaNotaDaConfiguracao;

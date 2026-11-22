@@ -17,8 +17,23 @@ Chamado pelo botão **Emitir NF-e/NFC-e** do menu do [frmMain](ufrmmain.md). `Ex
 
 1. Carrega no `ACBrNFe1` do form as mesmas configurações do frmMain (`Configuracoes.LerIni`): certificado, ambiente,
    UF, modelo, paths e opções do XML.
-2. Cria uma nota nova com `TEmissaoNFe.NovaNota`, que preenche o emitente pela seção `[Emitente]` do INI.
-3. Mostra a nota (`CarregarTela`) e abre em modal.
+2. Configura o `ACBrConsultaCNPJ1` pela seção `[ConsultaCNPJ]` (`LerConfigConsultaCNPJ`, ver abaixo).
+3. Cria uma nota nova com `TEmissaoNFe.NovaNota`, que preenche o emitente pela seção `[Emitente]` do INI.
+4. Mostra a nota (`CarregarTela`) e abre em modal.
+
+### Consulta do CNPJ do destinatário
+
+Ao sair de `edtDestCNPJCPF` (`edtDestCNPJCPFExit`), o documento é validado pelo `ACBrValidador1` (11 dígitos = CPF,
+14 = CNPJ). Para CNPJ, o usuário pode consultar os dados online pelo `ACBrConsultaCNPJ1`, que preenche nome, IE,
+e-mail, endereço, município, UF (`IndiceDaUF`), CEP e telefone. Em seguida chama `cbxDestUFChange`, já que mudar
+`ItemIndex` por código não dispara `OnChange`, para atualizar o destino da operação.
+
+`LerConfigConsultaCNPJ(Ini)` lê a seção `[ConsultaCNPJ]` gravada pelo [frmConfig](ufrmconfig.md): `Provedor`,
+`Usuario`, `Senha`, `DefasagemMaximo`, `PesquisarIBGE` e `IniServicos`. Chaves ausentes mantêm o valor do `.lfm`,
+exceto `IniServicos`: vazio faz o ACBr usar `ACBrConsultaCNPJServicos.ini` na pasta do executável (o `.lfm` não fixa
+caminho). A `Senha` é decodificada como a senha do certificado no ACBr: Base64 e, se houver `ChaveCryptINI`,
+`StrCrypt`. O proxy não tem chaves próprias: é copiado de `ACBrNFe1.Configuracoes.WebServices` (seção `Proxy`, aba
+WebServices do frmConfig).
 
 ### Barra de ferramentas
 
@@ -59,6 +74,7 @@ leiaute (ex.: `4 - Devolução de mercadoria`, `03 - Cartão de crédito`). A co
 | `CodigoDoTexto(Texto)` | Código antes de `' - '` (vazio se não houver) |
 | `CodigoSelecionado(Combo)` | Código do item selecionado |
 | `IndiceDoCodigo(Itens, Codigo)` | Índice do item com o código (o código vazio encontra o item sem código) |
+| `IndiceDaUF(Itens, UF)` | Índice do item com a sigla da UF (ignora espaços e caixa; -1 se não existir) |
 | `SelecionarCodigo(Combo, Codigo)` | Seleciona pelo código (nenhum item se não existir) |
 | `ValorDoTexto(Texto)` | Número digitado em grade: aceita vírgula (com ponto de milhar) ou ponto decimal |
 
@@ -120,8 +136,8 @@ IBS/CBS. A correção de nota autorizada por Carta de Correção (CC-e) é um ev
 `tests/tstfrmemissaonfe.pas` (projeto `tests/nfestudiotests.lpi`). Cria o form com um INI em memória e cobre: funções
 de código e de valor, emitente na abertura, troca para NFC-e e de volta, devolução (pagamento 90 e aba de referências),
 itens (novo, cálculo, troca de linha, exclusão e renumeração), CST/CSOSN conforme o regime, grades ↔ nota
-(referência, duplicata, volume e cartão), XML salvo e reaberto pela tela, validação de nota incompleta e destino da
-operação pela UF.
+(referência, duplicata, volume e cartão), XML salvo e reaberto pela tela, validação de nota incompleta, destino da
+operação pela UF, conversão de sigla da UF em índice (`IndiceDaUF`) e configuração do `ACBrConsultaCNPJ1` pelo INI.
 
 O `.lfm` e as declarações dos campos simples foram gerados a partir de uma especificação. Ao incluir um campo, siga o
 padrão de um grupo existente: par `lbl`/controle no `TGroupBox` com `ChildSizing` de 4 controles por linha, mais a

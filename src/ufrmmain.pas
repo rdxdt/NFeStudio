@@ -7,9 +7,9 @@ interface
 uses
   Classes, SysUtils, DB, Forms, Controls, Graphics, Dialogs, ExtCtrls, Buttons,
   StdCtrls, DBGrids, DBCtrls, ComCtrls, Menus, ACBrNFe, ACBrNFeDANFeRLClass,
-  ACBrPosPrinter, ACBrNFeDANFeESCPOS, ACBrDANFCeFortesFrA4, ACBrDANFCeFortesFr,
-  ZConnection, DateTimePicker, IniFiles,uprocessadornfe, ACBrDFeDANFeReport,
-  ufrmimprimirdanfe;
+  ACBrPosPrinter, ACBrConsultaCNPJ, ACBrNFeDANFeESCPOS, ACBrDANFCeFortesFrA4,
+  ACBrDANFCeFortesFr, ZConnection, DateTimePicker, IniFiles, uprocessadornfe,
+  ACBrDFeDANFeReport, ufrmimprimirdanfe;
 
 type
 
@@ -22,12 +22,19 @@ type
     ACBrNFeDANFeESCPOS1: TACBrNFeDANFeESCPOS;
     ACBrNFeDANFeRL1: TACBrNFeDANFeRL;
     ACBrPosPrinter1: TACBrPosPrinter;
+    btnMostraBusca: TSpeedButton;
     btnFiltrar: TButton;
+    btnBuscar: TButton;
+    cbxBuscaCampo: TComboBox;
     dtpInicial: TDateTimePicker;
     dtpFinal: TDateTimePicker;
     DBGrid1: TDBGrid;
+    edtBuscaChave: TEdit;
     Label1: TLabel;
     Label2: TLabel;
+    Label3: TLabel;
+    Label4: TLabel;
+    pnlBusca: TPanel;
     pnlTopBar: TPanel;
     pnlMenu: TPanel;
     btnMenu: TSpeedButton;
@@ -231,14 +238,17 @@ type
     lblTotVNFTot: TLabel;
     edtTotVNFTot: TDBEdit;
     ProcessadorNFe : TProcessadorNFe;
+    procedure btnBuscarClick(Sender: TObject);
+    procedure btnConfig1Click(Sender: TObject);
     procedure btnFiltrarClick(Sender: TObject);
+    procedure btnMostraBuscaClick(Sender: TObject);
     procedure DBGrid1DblClick(Sender: TObject);
     procedure btnImportarXMLClick(Sender: TObject);
     procedure btnEmissaoClick(Sender: TObject);
     procedure btnMenuClick(Sender: TObject);
     procedure btnRelatoriosClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
-    procedure btnConfigClick(Sender: TObject);
+    procedure btnConfigClic(Sender: TObject);
   private
     function ArquivoIni: string;
     function PastaDocumentos: string;
@@ -295,7 +305,7 @@ begin
   ProcessadorNFe.ExibirProgresso := True;
 end;
 
-procedure TfrmMain.btnConfigClick(Sender: TObject);
+procedure TfrmMain.btnConfigClic(Sender: TObject);
 begin
   if TfrmConfig.Executar(ArquivoIni) then
     CarregarConfiguracoes;
@@ -331,6 +341,56 @@ procedure TfrmMain.btnFiltrarClick(Sender: TObject);
 begin
   dmdNFe.FiltrarNFeCab(dtpInicial.Date, dtpFinal.Date);
 end;
+
+procedure TfrmMain.btnMostraBuscaClick(Sender: TObject);
+begin
+  pnlBusca.Visible := True;
+  pnlMenu.Visible := False;
+end;
+
+procedure TfrmMain.btnBuscarClick(Sender: TObject);
+var
+  CampoNome : String;
+begin
+  case cbxBuscaCampo.ItemIndex of
+    0:// Chave NFE
+      CampoNome := 'CHNFE';
+    1: //Numero NF
+      CampoNome := 'IDE_NNF';
+    2:// Dest. CPF/CNPJ
+      CampoNome := 'DEST_CNPJCPF';
+    3:// Dest. Razão Social
+      CampoNome := 'DEST_XNOME';
+    4:// Dest. IE
+      CampoNome := 'DEST_IE';
+    5:// Dest. Fone
+      CampoNome := 'DEST_FONE';
+    6:// Dest. Email
+      CampoNome := 'DEST_EMAIL';
+    7://Valor NF
+      CampoNome := 'TOT_VNF';
+  end;
+  if not dmdNFe.qryNFeCab.Active then
+    Exit;
+  if dmdNFe.qryNFeCab.IsEmpty then
+  begin
+    MessageDlg('A tabela de notas fiscais está vazia, utilize a função Importar XML primeiro!',
+      mtWarning,[mbOk],0);
+    Exit;
+  end;
+  if not dmdNFe.qryNFeCab.Locate(CampoNome,edtBuscaChave.Text,[loPartialKey,loCaseInsensitive]) then
+    MessageDlg('Nenhum registro encontrado com esses critérios',
+      mtWarning,[mbOk],0);
+  pnlBusca.Visible := False;
+
+end;
+
+procedure TfrmMain.btnConfig1Click(Sender: TObject);
+begin
+
+end;
+
+
 
 procedure TfrmMain.DBGrid1DblClick(Sender: TObject);
 begin

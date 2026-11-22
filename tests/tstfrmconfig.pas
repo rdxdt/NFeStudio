@@ -16,6 +16,8 @@ type
   public
     procedure Carregar(Ini: TCustomIniFile);
     procedure Salvar(Ini: TCustomIniFile);
+    procedure CarregarConsulta(Ini: TCustomIniFile);
+    procedure SalvarConsulta(Ini: TCustomIniFile);
   end;
 
   { TTesteFrmConfig }
@@ -32,15 +34,19 @@ type
     procedure TestSalvarEmitente;
     procedure TestEmitenteVazio;
     procedure TestCNPJAlfanumerico;
+    procedure TestConsultaCNPJPadrao;
+    procedure TestConsultaCNPJSalvarECarregar;
+    procedure TestConsultaCNPJSenhaComChave;
   end;
 
 implementation
 
 uses
-  Forms;
+  Forms, synacode, ACBrUtil.FilesIO;
 
 const
   SECAO = 'Emitente';
+  SECAO_CONSULTA = 'ConsultaCNPJ';
 
 { TfrmConfigTeste }
 
@@ -52,6 +58,16 @@ end;
 procedure TfrmConfigTeste.Salvar(Ini: TCustomIniFile);
 begin
   SalvarEmitente(Ini);
+end;
+
+procedure TfrmConfigTeste.CarregarConsulta(Ini: TCustomIniFile);
+begin
+  CarregarConsultaCNPJ(Ini);
+end;
+
+procedure TfrmConfigTeste.SalvarConsulta(Ini: TCustomIniFile);
+begin
+  SalvarConsultaCNPJ(Ini);
 end;
 
 { TTesteFrmConfig }
@@ -149,6 +165,55 @@ begin
   AssertEquals('letras preservadas', '12ABC34501DE35', FIni.ReadString(SECAO, 'CNPJCPF', ''));
   FForm.Carregar(FIni);
   AssertEquals('formatado', '12.ABC.345/01DE-35', FForm.edtEmitCNPJCPF.Text);
+end;
+
+procedure TTesteFrmConfig.TestConsultaCNPJPadrao;
+begin
+  FForm.CarregarConsulta(FIni);
+  AssertEquals('provedor CNPJ.ws', 3, FForm.cbxConsultaCNPJProvedor.ItemIndex);
+  AssertEquals('defasagem', 999, FForm.speConsultaCNPJDefasagemMaximo.Value);
+  AssertTrue('pesquisar IBGE', FForm.chkConsultaCNPJPesquisarIBGE.Checked);
+  AssertEquals('senha', '', FForm.edtConsultaCNPJSenha.Text);
+end;
+
+procedure TTesteFrmConfig.TestConsultaCNPJSalvarECarregar;
+begin
+  FForm.cbxConsultaCNPJProvedor.ItemIndex := 2;
+  FForm.edtConsultaCNPJUsuario.Text := ' usuario ';
+  FForm.edtConsultaCNPJSenha.Text := 'token-secreto';
+  FForm.speConsultaCNPJDefasagemMaximo.Value := 30;
+  FForm.edtConsultaCNPJIniServicos.Text := '/tmp/servicos.ini';
+  FForm.chkConsultaCNPJPesquisarIBGE.Checked := False;
+
+  FForm.SalvarConsulta(FIni);
+  AssertEquals('provedor', 2, FIni.ReadInteger(SECAO_CONSULTA, 'Provedor', -1));
+  AssertEquals('usuário sem espaços', 'usuario', FIni.ReadString(SECAO_CONSULTA, 'Usuario', ''));
+  AssertEquals('senha em Base64 (sem ChaveCryptINI)', EncodeBase64('token-secreto'),
+    FIni.ReadString(SECAO_CONSULTA, 'Senha', ''));
+  AssertEquals('proxy não é gravado na seção', '', FIni.ReadString(SECAO_CONSULTA, 'ProxyHost', ''));
+
+  FForm.cbxConsultaCNPJProvedor.ItemIndex := 0;
+  FForm.edtConsultaCNPJSenha.Text := '';
+  FForm.CarregarConsulta(FIni);
+  AssertEquals('provedor', 2, FForm.cbxConsultaCNPJProvedor.ItemIndex);
+  AssertEquals('senha', 'token-secreto', FForm.edtConsultaCNPJSenha.Text);
+  AssertEquals('defasagem', 30, FForm.speConsultaCNPJDefasagemMaximo.Value);
+  AssertEquals('arquivo de serviços', '/tmp/servicos.ini', FForm.edtConsultaCNPJIniServicos.Text);
+  AssertFalse('pesquisar IBGE', FForm.chkConsultaCNPJPesquisarIBGE.Checked);
+end;
+
+procedure TTesteFrmConfig.TestConsultaCNPJSenhaComChave;
+const
+  CHAVE = 'chave-teste';
+begin
+  FForm.ACBrNFe1.Configuracoes.ChaveCryptINI := CHAVE;
+  FForm.edtConsultaCNPJSenha.Text := 'token-secreto';
+  FForm.SalvarConsulta(FIni);
+  AssertEquals('senha cifrada como a do certificado', EncodeBase64(StrCrypt('token-secreto', CHAVE)),
+    FIni.ReadString(SECAO_CONSULTA, 'Senha', ''));
+  FForm.edtConsultaCNPJSenha.Text := '';
+  FForm.CarregarConsulta(FIni);
+  AssertEquals('senha decifrada', 'token-secreto', FForm.edtConsultaCNPJSenha.Text);
 end;
 
 initialization

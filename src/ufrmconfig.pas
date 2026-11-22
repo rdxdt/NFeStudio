@@ -252,6 +252,21 @@ type
     grpDANFE: TGroupBox;
     lblDANFE: TLabel;
     cbxDANFE: TComboBox;
+    tabConsultaCNPJ: TTabSheet;
+    sbxConsultaCNPJ: TScrollBox;
+    grpConsultaCNPJ: TGroupBox;
+    lblConsultaCNPJProvedor: TLabel;
+    cbxConsultaCNPJProvedor: TComboBox;
+    lblConsultaCNPJUsuario: TLabel;
+    edtConsultaCNPJUsuario: TEdit;
+    lblConsultaCNPJSenha: TLabel;
+    edtConsultaCNPJSenha: TEdit;
+    lblConsultaCNPJDefasagemMaximo: TLabel;
+    speConsultaCNPJDefasagemMaximo: TSpinEdit;
+    lblConsultaCNPJIniServicos: TLabel;
+    edtConsultaCNPJIniServicos: TFileNameEdit;
+    grpConsultaCNPJOpcoes: TGroupBox;
+    chkConsultaCNPJPesquisarIBGE: TCheckBox;
     pnlBotoes: TPanel;
     btnCancelar: TButton;
     btnSalvar: TButton;
@@ -276,6 +291,8 @@ type
   protected
     procedure CarregarEmitente(Ini: TCustomIniFile);
     procedure SalvarEmitente(Ini: TCustomIniFile);
+    procedure CarregarConsultaCNPJ(Ini: TCustomIniFile);
+    procedure SalvarConsultaCNPJ(Ini: TCustomIniFile);
   public
     class function Executar(const ArquivoIni: string): Boolean;
   end;
@@ -286,7 +303,7 @@ var
 implementation
 
 uses
-  StrUtils, blcksock, ACBrDFeSSL, ACBrUtil.DateTime, ACBrUtil.Strings, ACBrValidador, pcnConversao,
+  StrUtils, blcksock, synacode, ACBrConsultaCNPJ, ACBrDFeSSL, ACBrUtil.DateTime, ACBrUtil.Strings, ACBrUtil.FilesIO, ACBrValidador, pcnConversao,
   pcnConversaoNFe;
 
 {$R *.lfm}
@@ -296,6 +313,8 @@ const
   SECAO_DANFE = 'DANFE';
   SECAO_POSPRINTER = 'PosPrinter';
   SECAO_EMITENTE = 'Emitente';
+  // lida pelo ufrmemissaonfe para configurar o ACBrConsultaCNPJ1
+  SECAO_CONSULTACNPJ = 'ConsultaCNPJ';
   // Ordem igual aos itens de cbxDANFE
   DANFE_CODIGOS: array[0..3] of string = ('RL', 'ESCPOS', 'FORTES', 'FORTESA4');
 
@@ -335,6 +354,7 @@ begin
     CarregarPosPrinter(Ini);
     CarregarDANFE(Ini);
     CarregarEmitente(Ini);
+    CarregarConsultaCNPJ(Ini);
   finally
     Ini.Free;
   end;
@@ -354,6 +374,7 @@ begin
     SalvarPosPrinter(Ini);
     SalvarDANFE(Ini);
     SalvarEmitente(Ini);
+    SalvarConsultaCNPJ(Ini);
   finally
     Ini.Free;
   end;
@@ -665,6 +686,38 @@ begin
   Ini.WriteInteger(SECAO_EMITENTE, 'CodMunicipio', speEmitCodMunicipio.Value);
   Ini.WriteString(SECAO_EMITENTE, 'Municipio', Trim(edtEmitMunicipio.Text));
   Ini.WriteString(SECAO_EMITENTE, 'UF', cbxEmitUF.Text);
+end;
+
+procedure TfrmConfig.CarregarConsultaCNPJ(Ini: TCustomIniFile);
+var
+  Senha: string;
+begin
+  // padrões iguais aos do ACBrConsultaCNPJ1 no ufrmemissaonfe.lfm; o proxy é o da aba WebServices
+  cbxConsultaCNPJProvedor.ItemIndex := Ini.ReadInteger(SECAO_CONSULTACNPJ, 'Provedor', Ord(cwsCNPJWS));
+  edtConsultaCNPJUsuario.Text := Ini.ReadString(SECAO_CONSULTACNPJ, 'Usuario', '');
+  // mesma codificação da senha do certificado no ACBr (TCertificadosConf.LerIni)
+  Senha := DecodeBase64(Ini.ReadString(SECAO_CONSULTACNPJ, 'Senha', ''));
+  if ACBrNFe1.Configuracoes.ChaveCryptINI <> '' then
+    Senha := StrCrypt(Senha, ACBrNFe1.Configuracoes.ChaveCryptINI);
+  edtConsultaCNPJSenha.Text := Senha;
+  speConsultaCNPJDefasagemMaximo.Value := Ini.ReadInteger(SECAO_CONSULTACNPJ, 'DefasagemMaximo', 999);
+  edtConsultaCNPJIniServicos.Text := Ini.ReadString(SECAO_CONSULTACNPJ, 'IniServicos', '');
+  chkConsultaCNPJPesquisarIBGE.Checked := Ini.ReadBool(SECAO_CONSULTACNPJ, 'PesquisarIBGE', True);
+end;
+
+procedure TfrmConfig.SalvarConsultaCNPJ(Ini: TCustomIniFile);
+begin
+  Ini.WriteInteger(SECAO_CONSULTACNPJ, 'Provedor', cbxConsultaCNPJProvedor.ItemIndex);
+  Ini.WriteString(SECAO_CONSULTACNPJ, 'Usuario', Trim(edtConsultaCNPJUsuario.Text));
+  // mesma codificação da senha do certificado no ACBr (TCertificadosConf.GravarIni)
+  if ACBrNFe1.Configuracoes.ChaveCryptINI <> '' then
+    Ini.WriteString(SECAO_CONSULTACNPJ, 'Senha', EncodeBase64(StrCrypt(edtConsultaCNPJSenha.Text,
+      ACBrNFe1.Configuracoes.ChaveCryptINI)))
+  else
+    Ini.WriteString(SECAO_CONSULTACNPJ, 'Senha', EncodeBase64(edtConsultaCNPJSenha.Text));
+  Ini.WriteInteger(SECAO_CONSULTACNPJ, 'DefasagemMaximo', speConsultaCNPJDefasagemMaximo.Value);
+  Ini.WriteString(SECAO_CONSULTACNPJ, 'IniServicos', Trim(edtConsultaCNPJIniServicos.Text));
+  Ini.WriteBool(SECAO_CONSULTACNPJ, 'PesquisarIBGE', chkConsultaCNPJPesquisarIBGE.Checked);
 end;
 
 end.

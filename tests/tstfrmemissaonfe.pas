@@ -32,12 +32,13 @@ type
     procedure TestSalvarEAbrirArquivo;
     procedure TestValidarNotaIncompleta;
     procedure TestUFDestinoDefineOperacao;
+    procedure TestIniciarConfiguraConsultaCNPJ;
   end;
 
 implementation
 
 uses
-  Forms, FileUtil, ACBrNFe.Classes, pcnConversao, pcnConversaoNFe, uemissaonfe;
+  Forms, FileUtil, ACBrNFe.Classes, pcnConversao, pcnConversaoNFe, uemissaonfe, ACBrConsultaCNPJ, synacode;
 
 const
   SECAO = 'Emitente';
@@ -105,6 +106,14 @@ begin
     AssertEquals('pelo código', 1, IndiceDoCodigo(Itens, '01'));
     AssertEquals('vazio seleciona o item sem código', 0, IndiceDoCodigo(Itens, ''));
     AssertEquals('inexistente', -1, IndiceDoCodigo(Itens, '02'));
+    Itens.Clear;
+    Itens.Add('');
+    Itens.Add('AC');
+    Itens.Add('SP');
+    AssertEquals('UF', 2, IndiceDaUF(Itens, 'SP'));
+    AssertEquals('UF minúscula com espaços', 2, IndiceDaUF(Itens, ' sp '));
+    AssertEquals('UF vazia', 0, IndiceDaUF(Itens, ''));
+    AssertEquals('UF inexistente', -1, IndiceDaUF(Itens, 'XX'));
   finally
     Itens.Free;
   end;
@@ -283,6 +292,45 @@ begin
   FForm.cbxDestUF.ItemIndex := FForm.cbxDestUF.Items.IndexOf('EX');
   FForm.cbxDestUFChange(nil);
   AssertEquals('exterior', '3', CodigoSelecionado(FForm.cbxIdeIdDest));
+end;
+
+procedure TTesteFrmEmissaoNFe.TestIniciarConfiguraConsultaCNPJ;
+const
+  SECAO_CONSULTA = 'ConsultaCNPJ';
+begin
+  // sem a seção, o componente mantém o que está no .lfm
+  AssertTrue('provedor do lfm', FForm.ACBrConsultaCNPJ1.Provedor = cwsCNPJWS);
+
+  FIni.WriteInteger(SECAO_CONSULTA, 'Provedor', Ord(cwsReceitaWS));
+  FIni.WriteString(SECAO_CONSULTA, 'Usuario', 'usuario');
+  FIni.WriteString(SECAO_CONSULTA, 'Senha', EncodeBase64('token-secreto'));
+  FIni.WriteInteger(SECAO_CONSULTA, 'DefasagemMaximo', 30);
+  FIni.WriteBool(SECAO_CONSULTA, 'PesquisarIBGE', False);
+  FIni.WriteString(SECAO_CONSULTA, 'IniServicos', '/tmp/servicos.ini');
+  // proxy gravado no formato do ACBr, como faz o frmConfig na aba WebServices
+  FForm.ACBrNFe1.Configuracoes.WebServices.ProxyHost := 'proxy.local';
+  FForm.ACBrNFe1.Configuracoes.WebServices.ProxyPort := '3128';
+  FForm.ACBrNFe1.Configuracoes.WebServices.ProxyUser := 'proxyuser';
+  FForm.ACBrNFe1.Configuracoes.WebServices.ProxyPass := 'proxypass';
+  FForm.ACBrNFe1.Configuracoes.GravarIni(FIni);
+  FForm.Iniciar(FIni);
+
+  AssertTrue('provedor', FForm.ACBrConsultaCNPJ1.Provedor = cwsReceitaWS);
+  AssertEquals('usuário', 'usuario', FForm.ACBrConsultaCNPJ1.Usuario);
+  AssertEquals('senha decodificada', 'token-secreto', FForm.ACBrConsultaCNPJ1.Senha);
+  AssertEquals('defasagem', 30, FForm.ACBrConsultaCNPJ1.DefasagemMaximo);
+  AssertFalse('pesquisar IBGE', FForm.ACBrConsultaCNPJ1.PesquisarIBGE);
+  AssertEquals('arquivo de serviços', '/tmp/servicos.ini', FForm.ACBrConsultaCNPJ1.IniServicos);
+  AssertEquals('proxy', 'proxy.local', FForm.ACBrConsultaCNPJ1.ProxyHost);
+  AssertEquals('porta do proxy', '3128', FForm.ACBrConsultaCNPJ1.ProxyPort);
+  AssertEquals('usuário do proxy', 'proxyuser', FForm.ACBrConsultaCNPJ1.ProxyUser);
+  AssertEquals('senha do proxy', 'proxypass', FForm.ACBrConsultaCNPJ1.ProxyPass);
+
+  // vazio: o ACBr usa o arquivo padrão na pasta do executável
+  FIni.WriteString(SECAO_CONSULTA, 'IniServicos', '');
+  FForm.Iniciar(FIni);
+  AssertEquals('arquivo de serviços padrão', ExtractFilePath(ParamStr(0)),
+    ExtractFilePath(FForm.ACBrConsultaCNPJ1.IniServicos));
 end;
 
 initialization

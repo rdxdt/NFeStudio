@@ -196,8 +196,8 @@ object frmMain: TfrmMain
   end
   object DBGrid1: TDBGrid
     Left = 170
-    Height = 337
-    Top = 50
+    Height = 275
+    Top = 112
     Width = 1030
     Align = alClient
     AutoFillColumns = True
@@ -2528,11 +2528,11 @@ object frmMain: TfrmMain
   end
   object pnlMenu: TPanel
     Left = 0
-    Height = 337
-    Top = 50
+    Height = 275
+    Top = 112
     Width = 170
     Align = alLeft
-    ClientHeight = 337
+    ClientHeight = 275
     ClientWidth = 170
     TabOrder = 2
     Visible = False
@@ -2578,7 +2578,78 @@ object frmMain: TfrmMain
       BorderSpacing.Around = 8
       Caption = 'Configuração'
       Flat = True
-      OnClick = btnConfigClick
+      OnClick = btnConfigClic
+    end
+    object btnMostraBusca: TSpeedButton
+      Left = 9
+      Height = 22
+      Top = 129
+      Width = 152
+      Align = alTop
+      BorderSpacing.Around = 8
+      Caption = 'Buscar'
+      Flat = True
+      OnClick = btnMostraBuscaClick
+    end
+  end
+  object pnlBusca: TPanel
+    Left = 0
+    Height = 62
+    Top = 50
+    Width = 1200
+    Align = alTop
+    ClientHeight = 62
+    ClientWidth = 1200
+    TabOrder = 5
+    Visible = False
+    object edtBuscaChave: TEdit
+      Left = 9
+      Height = 32
+      Top = 24
+      Width = 208
+      TabOrder = 0
+    end
+    object cbxBuscaCampo: TComboBox
+      Left = 224
+      Height = 32
+      Top = 24
+      Width = 136
+      ItemHeight = 24
+      Items.Strings = (
+        'Chave NFE'
+        'Número NFE'
+        'Dest. CPF/CNPJ'
+        'Dest. Razão Social'
+        'Dest. IE'
+        'Dest. Fone'
+        'Dest. Email'
+        'Valor NF'
+      )
+      Style = csDropDownList
+      TabOrder = 1
+    end
+    object btnBuscar: TButton
+      Left = 376
+      Height = 32
+      Top = 24
+      Width = 104
+      Caption = 'Buscar'
+      TabOrder = 2
+      OnClick = btnBuscarClick
+    end
+    object Label3: TLabel
+      Left = 9
+      Height = 18
+      Top = 6
+      Width = 86
+      Caption = 'Palavra Chave'
+    end
+    object Label4: TLabel
+      Left = 224
+      Height = 18
+      Top = 6
+      Width = 44
+      Caption = 'Campo'
     end
   end
   object ZConnection1: TZConnection

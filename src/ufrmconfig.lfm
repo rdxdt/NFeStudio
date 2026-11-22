@@ -2521,6 +2521,166 @@ object frmConfig: TfrmConfig
         end
       end
     end
+    object tabConsultaCNPJ: TTabSheet
+      Caption = 'Consulta CNPJ'
+      object sbxConsultaCNPJ: TScrollBox
+        Left = 0
+        Height = 500
+        Top = 0
+        Width = 700
+        HorzScrollBar.Page = 1
+        HorzScrollBar.Visible = False
+        VertScrollBar.Page = 1
+        Align = alClient
+        BorderStyle = bsNone
+        TabOrder = 0
+        object grpConsultaCNPJ: TGroupBox
+          Left = 0
+          Top = 0
+          Width = 690
+          Align = alTop
+          AutoSize = True
+          BorderSpacing.Around = 6
+          Caption = 'Consulta CNPJ'
+          ChildSizing.LeftRightSpacing = 8
+          ChildSizing.TopBottomSpacing = 6
+          ChildSizing.HorizontalSpacing = 12
+          ChildSizing.VerticalSpacing = 6
+          ChildSizing.EnlargeHorizontal = crsScaleChilds
+          ChildSizing.Layout = cclLeftToRightThenTopToBottom
+          ChildSizing.ControlsPerLine = 2
+          TabOrder = 0
+          object lblConsultaCNPJProvedor: TLabel
+            Left = 0
+            Top = 0
+            Height = 28
+            Width = 150
+            Caption = 'Provedor'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object cbxConsultaCNPJProvedor: TComboBox
+            Left = 0
+            Top = 10
+            Height = 28
+            Width = 320
+            Constraints.MinWidth = 320
+            ItemHeight = 0
+            Items.Strings = (
+              'Nenhum (site da Receita, exige captcha)'
+              'BrasilAPI'
+              'ReceitaWS'
+              'CNPJ.ws'
+            )
+            Style = csDropDownList
+            TabOrder = 1
+          end
+          object lblConsultaCNPJUsuario: TLabel
+            Left = 0
+            Top = 20
+            Height = 28
+            Width = 150
+            Caption = 'Usu'#225'rio'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object edtConsultaCNPJUsuario: TEdit
+            Left = 0
+            Top = 30
+            Height = 28
+            Width = 320
+            Constraints.MinWidth = 320
+            Text = ''
+            TabOrder = 3
+          end
+          object lblConsultaCNPJSenha: TLabel
+            Left = 0
+            Top = 40
+            Height = 28
+            Width = 150
+            Caption = 'Senha / token'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object edtConsultaCNPJSenha: TEdit
+            Left = 0
+            Top = 50
+            Height = 28
+            Width = 320
+            Constraints.MinWidth = 320
+            Text = ''
+            PasswordChar = '*'
+            TabOrder = 5
+          end
+          object lblConsultaCNPJDefasagemMaximo: TLabel
+            Left = 0
+            Top = 60
+            Height = 28
+            Width = 150
+            Caption = 'Defasagem m'#225'xima (dias)'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object speConsultaCNPJDefasagemMaximo: TSpinEdit
+            Left = 0
+            Top = 70
+            Height = 28
+            Width = 320
+            Constraints.MinWidth = 320
+            MaxValue = 999999
+            TabOrder = 7
+          end
+          object lblConsultaCNPJIniServicos: TLabel
+            Left = 0
+            Top = 80
+            Height = 28
+            Width = 150
+            Caption = 'Arquivo de servi'#231'os'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object edtConsultaCNPJIniServicos: TFileNameEdit
+            Left = 0
+            Top = 90
+            Height = 28
+            Width = 320
+            Constraints.MinWidth = 320
+            Filter = 'Arquivo INI (*.ini)|*.ini|Todos os arquivos|*'
+            FilterIndex = 0
+            HideDirectories = False
+            ButtonWidth = 28
+            NumGlyphs = 1
+            MaxLength = 0
+            TabOrder = 9
+          end
+        end
+        object grpConsultaCNPJOpcoes: TGroupBox
+          Left = 0
+          Top = 1000
+          Width = 690
+          Align = alTop
+          AutoSize = True
+          BorderSpacing.Around = 6
+          Caption = 'Op'#231#245'es'
+          ChildSizing.LeftRightSpacing = 8
+          ChildSizing.TopBottomSpacing = 6
+          ChildSizing.HorizontalSpacing = 12
+          ChildSizing.VerticalSpacing = 6
+          ChildSizing.EnlargeHorizontal = crsScaleChilds
+          ChildSizing.Layout = cclLeftToRightThenTopToBottom
+          ChildSizing.ControlsPerLine = 2
+          TabOrder = 1
+          object chkConsultaCNPJPesquisarIBGE: TCheckBox
+            Left = 0
+            Top = 0
+            Height = 24
+            Width = 200
+            Caption = 'Pesquisar c'#243'digo IBGE do munic'#237'pio'
+            TabOrder = 0
+          end
+        end
+      end
+    end
   end
   object pnlBotoes: TPanel
     Left = 0
