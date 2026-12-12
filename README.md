@@ -33,7 +33,9 @@ NFeStudio/
 │       └── rpm/            # _topdir do rpmbuild
 │           ├── SPECS/      # nfestudio.spec
 │           └── SOURCES/    # Binário, .desktop e ícone copiados antes do build
-└── dist/                   # Pacotes gerados (.deb, .rpm, instalador win64)
+├── dist/                   # Pacotes gerados (.deb, .rpm, instalador win64)
+├── build.sh                # Build no Linux (Linux e Windows)
+└── build.cmd / build.ps1   # Build no Windows
 ```
 
 O projeto (`src/nfestudio.lpi`) possui os seguintes *Build Modes*:
@@ -70,6 +72,48 @@ Compilação pela linha de comando:
 lazbuild --bm=Release-Linux64 src/nfestudio.lpi
 lazbuild --bm=Release-Win64   src/nfestudio.lpi   # cross-compile (requer FPC x86_64-win64)
 ```
+
+### Scripts de build
+
+Os scripts na raiz compilam o aplicativo e, opcionalmente, os testes, sempre com `-B` (recompila as units
+do projeto, inclusive após mudanças só nos `.lfm`). A saída completa do `lazbuild` fica em
+`build/<plataforma>/lazbuild-*.log`; no console aparecem só os erros e os executáveis gerados.
+
+**Linux** (`build.sh`): gera Linux e, por compilação cruzada, Windows.
+
+```sh
+./build.sh                          # Debug-Linux64
+./build.sh -m release -p all        # Release-Linux64 e Release-Win64
+./build.sh -m release -p windows    # Release-Win64
+./build.sh -t -p all                # inclui o projeto de testes (bin/<plataforma>/tests)
+./build.sh -r                       # Debug-Linux64, compila e executa os testes
+./build.sh -c -m release            # apaga units e binário do destino antes
+./build.sh -d -p windows            # recompila também os pacotes (LCL, ACBr, Zeos, Fortes)
+./build.sh -h                       # ajuda
+```
+
+**Windows** (`build.cmd`, atalho para `build.ps1` que dispensa ajustar a política de execução do
+PowerShell): gera somente Windows.
+
+```bat
+build.cmd                           :: Debug-Win64
+build.cmd -Mode release             :: Release-Win64
+build.cmd -Tests                    :: inclui o projeto de testes
+build.cmd -RunTests                 :: compila e executa os testes
+build.cmd -Clean -Mode release      :: apaga units e binário do destino antes
+build.cmd -RebuildDeps              :: recompila também os pacotes
+```
+
+Se o `lazbuild` não estiver no `PATH` (ou, no Windows, em `C:\lazarus`), informe o caminho na variável
+`LAZBUILD`.
+
+Use a opção de recompilar os pacotes (`-d`/`-RebuildDeps`) depois de atualizar o ACBr, o Zeos ou o Fortes
+Report, ou quando a build falhar com `Can't find unit` dentro de um pacote: units já compiladas de uma
+versão anterior do componente ficam na pasta de saída do pacote e não são recompiladas sozinhas (comum na
+primeira build cruzada para Windows depois de uma atualização).
+
+O projeto de testes tem um único build mode (Linux64). Para Windows os scripts trocam destino e pastas por
+parâmetro do `lazbuild` (`--os`, `--ws`, `-FU`, `-o`).
 
 Os pacotes abaixo devem ser gerados a partir do modo **Release-Linux64**.
 
