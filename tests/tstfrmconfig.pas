@@ -37,12 +37,14 @@ type
     procedure TestConsultaCNPJPadrao;
     procedure TestConsultaCNPJSalvarECarregar;
     procedure TestConsultaCNPJSenhaComChave;
+    procedure TestSSLXmlSignLibItens;
+    procedure TestSSLCryptLibItens;
   end;
 
 implementation
 
 uses
-  Forms, synacode, ACBrUtil.FilesIO;
+  Forms, synacode, ACBrUtil.FilesIO, ACBrDFeSSL;
 
 const
   SECAO = 'Emitente';
@@ -214,6 +216,26 @@ begin
   FForm.edtConsultaCNPJSenha.Text := '';
   FForm.CarregarConsulta(FIni);
   AssertEquals('senha decifrada', 'token-secreto', FForm.edtConsultaCNPJSenha.Text);
+end;
+
+procedure TTesteFrmConfig.TestSSLXmlSignLibItens;
+begin
+  // ItemIndex = Ord(valor): sem o item LibXml2 o Linux não tinha biblioteca de validação/assinatura
+  AssertEquals('um item por valor do enum', Ord(High(TSSLXmlSignLib)) + 1,
+    FForm.cbxSSLXmlSignLib.Items.Count);
+  AssertEquals('LibXml2', 'LibXml2', FForm.cbxSSLXmlSignLib.Items[Ord(xsLibXml2)]);
+end;
+
+procedure TTesteFrmConfig.TestSSLCryptLibItens;
+begin
+  // CNGCrypt só é oferecido no Windows, onde existe a API CNG
+  {$IFDEF MSWINDOWS}
+  AssertEquals('um item por valor do enum', Ord(High(TSSLCryptLib)) + 1,
+    FForm.cbxSSLCryptLib.Items.Count);
+  AssertEquals('CNGCrypt', 'CNGCrypt', FForm.cbxSSLCryptLib.Items[Ord(cryCNGCrypt)]);
+  {$ELSE}
+  AssertEquals('sem CNGCrypt', Ord(cryCNGCrypt), FForm.cbxSSLCryptLib.Items.Count);
+  {$ENDIF}
 end;
 
 initialization

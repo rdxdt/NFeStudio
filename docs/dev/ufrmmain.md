@@ -70,10 +70,27 @@ Esconde o `pnlMenu` e abre o `TfrmEmissaoNFe` com `TfrmEmissaoNFe.Exibir(Arquivo
 [ufrmemissaonfe](ufrmemissaonfe.md)). O form usa o mesmo INI, então emitente, certificado e ambiente vêm da
 configuração.
 
+### Download de XML de NFC-e pelo SAE (`btnSAENFCeClick`)
+
+Botão "Baixar XML NFC-e (SP)" do `pnlMenu`. Esconde o menu e abre o `TfrmSAENFCe` com
+`TfrmSAENFCe.Exibir(ACBrNFe1, Pasta)` (ver [ufrmsaenfce](ufrmsaenfce.md)), usando as configurações já carregadas
+no `ACBrNFe1` (certificado, UF, ambiente, schemas). Se o form retornar `True` (XMLs baixados com a opção de
+importação marcada), importa a pasta do lote com `ProcessadorNFe.Importar`, exibindo o erro se houver, e chama
+`AjustarPeriodoFiltro`, como na importação de XML.
+
 ### Relatórios (`btnRelatoriosClick`)
 
 Esconde o `pnlMenu` e abre o form de opções de relatório com `TfrmRelatorios.Exibir`
 (ver [ufrmrelatorios](ufrmrelatorios.md)).
+
+### Teste de comunicação com a SEFAZ (`btnStatusServicoClick`)
+
+Botão "Testar SEFAZ" do `pnlMenu`. Esconde o menu e consulta o status do serviço com
+`ACBrNFe1.WebServices.StatusServico.Executar`, usando as configurações já carregadas (modelo, UF, ambiente,
+certificado e bibliotecas SSL). Exibe em `MessageDlg` o texto de `RetornoStatusServico`: modelo, URL, versão do
+serviço, ambiente, versão do aplicativo da SEFAZ, `cStat`/`xMotivo`, UF, data/hora de recebimento, tempo médio
+de resposta, previsão de retorno e observação. O diálogo é informativo com `cStat` 107 (serviço em operação) e
+de aviso nos demais casos. Exceções (falha de rede, certificado, SSL) são exibidas como erro.
 
 ### Filtro por período (`btnFiltrarClick`)
 
@@ -170,3 +187,4 @@ As pastas acima são criadas (`ForceDirectories`) a cada inicialização, com os
 | `AjustarPeriodoFiltro`    | Ajusta os pickers à menor/maior emissão em `NFE_CAB` e filtra     |
 | `TipoDANFEPadrao`         | Opção de impressão correspondente à DANFE configurada             |
 | `ComponenteDANFE`         | Componente de DANFE para a opção escolhida e o modelo da nota     |
+| `RetornoStatusServico`    | Texto com todos os campos do retorno da última consulta de status do serviço |

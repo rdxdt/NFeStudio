@@ -272,6 +272,7 @@ type
     btnSalvar: TButton;
     ACBrNFe1: TACBrNFe;
     procedure btnSalvarClick(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
   private
     FArquivoIni: string;
     procedure CarregarGeral;
@@ -336,6 +337,14 @@ procedure TfrmConfig.btnSalvarClick(Sender: TObject);
 begin
   SalvarIni;
   ModalResult := mrOK;
+end;
+
+procedure TfrmConfig.FormCreate(Sender: TObject);
+begin
+  // CNGCrypt (último valor de TSSLCryptLib) depende da API CNG, exclusiva do Windows
+  {$IFDEF MSWINDOWS}
+  cbxSSLCryptLib.Items.Add('CNGCrypt');
+  {$ENDIF}
 end;
 
 procedure TfrmConfig.CarregarIni;

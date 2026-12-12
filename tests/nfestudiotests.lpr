@@ -9,7 +9,8 @@ uses
   {$ENDIF}
   Interfaces, Classes, Math, consoletestrunner, tstprocessadornfe, tstdmdnfe,
   tstfrmnfedetalhes, tstfrmimprimirdanfe, tstreltotalsintetico,
-  tstfrmrelatorios, tstfrmconfig, tstemissaonfe, tstfrmemissaonfe;
+  tstfrmrelatorios, tstfrmconfig, tstemissaonfe, tstfrmemissaonfe,
+  tstsaenfce, tstfrmsaenfce;
 
 type
 

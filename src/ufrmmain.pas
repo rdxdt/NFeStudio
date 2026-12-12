@@ -41,7 +41,9 @@ type
     dlgSelDir: TSelectDirectoryDialog;
     btnImportarXML: TSpeedButton;
     btnEmissao: TSpeedButton;
+    btnSAENFCe: TSpeedButton;
     btnRelatorios: TSpeedButton;
+    btnStatusServico: TSpeedButton;
     btnConfig: TSpeedButton;
     StatusBar1: TStatusBar;
     ZConnection1: TZConnection;
@@ -245,8 +247,10 @@ type
     procedure DBGrid1DblClick(Sender: TObject);
     procedure btnImportarXMLClick(Sender: TObject);
     procedure btnEmissaoClick(Sender: TObject);
+    procedure btnSAENFCeClick(Sender: TObject);
     procedure btnMenuClick(Sender: TObject);
     procedure btnRelatoriosClick(Sender: TObject);
+    procedure btnStatusServicoClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure btnConfigClic(Sender: TObject);
   private
@@ -264,6 +268,7 @@ type
     procedure AjustarPeriodoFiltro;
     function TipoDANFEPadrao: TTipoDANFE;
     function ComponenteDANFE(Tipo: TTipoDANFE; Modelo: integer): TACBrDFeDANFeReport;
+    function RetornoStatusServico: string;
   public
     procedure ImprimirDANFE(const Chave: string);
 
@@ -278,7 +283,8 @@ uses
   {$IFDEF MSWINDOWS}
   WinDirs,
   {$ENDIF}
-  udmdnfe, ufrmconfig, ufrmnfedetalhes, ufrmrelatorios, ufrmemissaonfe;
+  udmdnfe, ufrmconfig, ufrmnfedetalhes, ufrmrelatorios, ufrmemissaonfe, ufrmsaenfce,
+  StrUtils, ACBrDFe.Conversao, ACBrNFe.Conversao, ACBrNFeWebServices, ACBrUtil.Base;
 
 {$R *.lfm}
 
@@ -292,6 +298,9 @@ const
   MSG_SEM_XML = 'XML da NFe %s n'#227'o encontrado no banco. Reimporte a nota para imprimir a DANFE.';
   MSG_ERRO_CONSULTA = 'Não foi possível consultar o protocolo da NFe %s na SEFAZ:'#10'%s'#10#10 +
     'A DANFE será impressa sem protocolo.';
+  // cStat 107: serviço em operação
+  CSTAT_SERVICO_EM_OPERACAO = 107;
+  MSG_ERRO_STATUS = 'Falha na comunicação com a SEFAZ:'#10'%s';
 
 { TfrmMain }
 
@@ -335,6 +344,82 @@ procedure TfrmMain.btnEmissaoClick(Sender: TObject);
 begin
   pnlMenu.Visible := False;
   TfrmEmissaoNFe.Exibir(ArquivoIni);
+end;
+
+procedure TfrmMain.btnSAENFCeClick(Sender: TObject);
+var
+  Pasta: string;
+begin
+  pnlMenu.Visible := False;
+  if not TfrmSAENFCe.Exibir(ACBrNFe1, Pasta) then
+    Exit;
+  try
+    ProcessadorNFe.Importar(Pasta);
+  except on E:Exception do
+    MessageDlg(E.Message,mtError,[mbOK],0);
+  end;
+  AjustarPeriodoFiltro;
+end;
+
+procedure TfrmMain.btnStatusServicoClick(Sender: TObject);
+var
+  Tipo: TMsgDlgType;
+begin
+  pnlMenu.Visible := False;
+  Screen.Cursor := crHourGlass;
+  try
+    try
+      ACBrNFe1.WebServices.StatusServico.Executar;
+    finally
+      Screen.Cursor := crDefault;
+    end;
+  except
+    on E: Exception do
+    begin
+      MessageDlg(Format(MSG_ERRO_STATUS, [E.Message]), mtError, [mbOK], 0);
+      Exit;
+    end;
+  end;
+  if ACBrNFe1.WebServices.StatusServico.cStat = CSTAT_SERVICO_EM_OPERACAO then
+    Tipo := mtInformation
+  else
+    Tipo := mtWarning;
+  MessageDlg(RetornoStatusServico, Tipo, [mbOK], 0);
+end;
+
+function TfrmMain.RetornoStatusServico: string;
+
+  function DataHora(Valor: TDateTime): string;
+  begin
+    // a SEFAZ omite dhRetorno quando não há previsão de retorno do serviço
+    if Valor = 0 then
+      Result := '-'
+    else
+      Result := DateTimeToStr(Valor);
+  end;
+
+var
+  Status: TNFeStatusServico;
+  Linhas: TStringList;
+begin
+  Status := ACBrNFe1.WebServices.StatusServico;
+  Linhas := TStringList.Create;
+  try
+    Linhas.Add('Modelo: ' + ModeloDFToPrefixo(ACBrNFe1.Configuracoes.Geral.ModeloDF));
+    Linhas.Add('URL: ' + Status.URL);
+    Linhas.Add('Versão do serviço: ' + Status.versao);
+    Linhas.Add('Ambiente: ' + IfThen(Status.tpAmb = taProducao, 'Produção', 'Homologação'));
+    Linhas.Add('Versão do aplicativo: ' + Status.verAplic);
+    Linhas.Add('Status: ' + IntToStr(Status.cStat) + ' - ' + Status.xMotivo);
+    Linhas.Add('UF: ' + CodigoUFparaUF(Status.cUF) + ' (' + IntToStr(Status.cUF) + ')');
+    Linhas.Add('Recebimento: ' + DataHora(Status.dhRecbto));
+    Linhas.Add('Tempo médio de resposta: ' + IntToStr(Status.TMed) + ' s');
+    Linhas.Add('Previsão de retorno: ' + DataHora(Status.dhRetorno));
+    Linhas.Add('Observação: ' + IfThen(Status.xObs = '', '-', Status.xObs));
+    Result := TrimRight(Linhas.Text);
+  finally
+    Linhas.Free;
+  end;
 end;
 
 procedure TfrmMain.btnFiltrarClick(Sender: TObject);

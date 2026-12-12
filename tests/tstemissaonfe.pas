@@ -68,7 +68,7 @@ type
 implementation
 
 uses
-  FileUtil, pcnConversao, pcnConversaoNFe;
+  FileUtil, pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao;
 
 const
   SECAO = 'Emitente';

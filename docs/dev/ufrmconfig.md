@@ -77,6 +77,8 @@ senha fica apenas em Base64: não está em texto puro, mas não é criptografia.
 `TSSLCryptLib`, `TSSLHttpLib`, `TSSLXmlSignLib`, `TpcnTipoAmbiente`, `TSSLType`,
 `TTimeZoneModoDeteccao`, `TACBrPosPrinterModelo`, `TACBrPosPaginaCodigo`, `TACBrPosTipoCorte`,
 `TACBrPosDirecao`, `TACBrCNPJProvedorWS`). Se o ACBr alterar um desses tipos, os itens correspondentes no `.lfm` devem ser revisados.
+Exceção: o item `CNGCrypt` de `cbxSSLCryptLib` (último valor de `TSSLCryptLib`) não está no `.lfm`; o `FormCreate`
+o acrescenta somente na build Windows (`{$IFDEF MSWINDOWS}`), pois a API CNG é exclusiva do Windows.
 
 ### Abas
 
@@ -118,4 +120,6 @@ Layout: cada aba tem um `TScrollBox` com `TGroupBox` alinhados ao topo, usando `
 `tests/tstfrmconfig.pas` (projeto `tests/nfestudiotests.lpi`). Usa `TfrmConfigTeste`, uma subclasse que expõe
 `CarregarEmitente`/`SalvarEmitente` e `CarregarConsultaCNPJ`/`SalvarConsultaCNPJ`, e um `TMemIniFile` em memória.
 Confere a carga com máscaras, a gravação sem máscara, o INI vazio (CEP, CRT e UF sem valor), o CNPJ alfanumérico e,
-na consulta de CNPJ, os padrões, a gravação e leitura e a senha com e sem `ChaveCryptINI`.
+na consulta de CNPJ, os padrões, a gravação e leitura e a senha com e sem `ChaveCryptINI`. Também confere que
+`cbxSSLXmlSignLib` tem um item para cada valor de `TSSLXmlSignLib`, incluindo `LibXml2`, e que `cbxSSLCryptLib`
+só oferece `CNGCrypt` na build Windows.

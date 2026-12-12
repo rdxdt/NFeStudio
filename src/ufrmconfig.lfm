@@ -9,6 +9,7 @@ object frmConfig: TfrmConfig
   ClientWidth = 720
   Constraints.MinHeight = 400
   Constraints.MinWidth = 600
+  OnCreate = FormCreate
   Position = poOwnerFormCenter
   object pgcConfig: TPageControl
     Left = 0
@@ -345,6 +346,7 @@ object frmConfig: TfrmConfig
               'XmlSec'
               'MsXml'
               'MsXml Capicom'
+              'LibXml2'
             )
             Style = csDropDownList
             TabOrder = 5

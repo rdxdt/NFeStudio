@@ -13,7 +13,7 @@ uses
   Interfaces, // this includes the LCL widgetset
   Forms, zcomponent, ufrmmain, datetimectrls, udmdnfe, ufrmconfig, uprocessadornfe, ufrmaguarde,
   ufrmnfedetalhes, ufrmimprimirdanfe, ureltotalsintetico, ufrmrelatorios,
-  uemissaonfe, ufrmemissaonfe
+  uemissaonfe, ufrmemissaonfe, usaenfce, ufrmsaenfce
   { you can add units after this };
 
 {$R *.res}

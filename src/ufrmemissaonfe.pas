@@ -974,7 +974,7 @@ begin
   Nota.Ide.dEmi := dtpIdeDhEmi.DateTime;
   Nota.Ide.dSaiEnt := LerDataOpcional(dtpIdeDhSaiEnt);
   if cbxIdeTpNF.ItemIndex >= 0 then
-    Nota.Ide.tpNF := StrToTpNF(Ok, CodigoSelecionado(cbxIdeTpNF));
+    Nota.Ide.tpNF := StrToTpNF(CodigoSelecionado(cbxIdeTpNF));
   if cbxIdeFinNFe.ItemIndex >= 0 then
     Nota.Ide.finNFe := StrToFinNFe(Ok, CodigoSelecionado(cbxIdeFinNFe));
   if cbxIdeIdDest.ItemIndex >= 0 then
@@ -984,7 +984,7 @@ begin
   if cbxIdeIndPres.ItemIndex >= 0 then
     Nota.Ide.indPres := StrToPresencaComprador(Ok, CodigoSelecionado(cbxIdeIndPres));
   if cbxIdeTpImp.ItemIndex >= 0 then
-    Nota.Ide.tpImp := StrToTpImp(Ok, CodigoSelecionado(cbxIdeTpImp));
+    Nota.Ide.tpImp := StrToTpImp(CodigoSelecionado(cbxIdeTpImp));
   if cbxIdeTpEmis.ItemIndex >= 0 then
     Nota.Ide.tpEmis := StrToTpEmis(Ok, CodigoSelecionado(cbxIdeTpEmis));
   if cbxIdeTpAmb.ItemIndex >= 0 then
@@ -1079,7 +1079,7 @@ begin
   Nota.Dest.idEstrangeiro := Trim(edtDestIdEstrangeiro.Text);
   Nota.Dest.xNome := Trim(edtDestXNome.Text);
   if cbxDestIndIEDest.ItemIndex >= 0 then
-    Nota.Dest.indIEDest := StrToindIEDest(Ok, CodigoSelecionado(cbxDestIndIEDest));
+    Nota.Dest.indIEDest := StrToindIEDest(CodigoSelecionado(cbxDestIndIEDest));
   Nota.Dest.IE := Trim(edtDestIE.Text);
   Nota.Dest.ISUF := Trim(edtDestISUF.Text);
   Nota.Dest.IM := Trim(edtDestIM.Text);
@@ -1233,7 +1233,7 @@ begin
     speCOFINSPCOFINS.Value := Det.Imposto.COFINS.pCOFINS;
     speCOFINSVCOFINS.Value := Det.Imposto.COFINS.vCOFINS;
     SelecionarCodigo(cbxIBSCBSCST, CSTIBSCBSToStr(Det.Imposto.IBSCBS.CST));
-    edtIBSCBSCClassTrib.Text := cClassTribToStr(Det.Imposto.IBSCBS.cClassTrib);
+    edtIBSCBSCClassTrib.Text := Det.Imposto.IBSCBS.cClassTrib;
     speIBSCBSVBC.Value := Det.Imposto.IBSCBS.gIBSCBS.vBC;
     speIBSUFPIBSUF.Value := Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.pIBSUF;
     speIBSUFVIBSUF.Value := Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF;
@@ -1286,7 +1286,7 @@ begin
   Det.Prod.nItemPed := Trim(edtProdNItemPed.Text);
   Det.infAdProd := Trim(edtProdInfAdProd.Text);
   if cbxICMSOrig.ItemIndex >= 0 then
-    Det.Imposto.ICMS.orig := StrToOrig(Ok, CodigoSelecionado(cbxICMSOrig));
+    Det.Imposto.ICMS.orig := StrToOrig(CodigoSelecionado(cbxICMSOrig));
   if cbxICMSModBC.ItemIndex >= 0 then
     Det.Imposto.ICMS.modBC := StrTomodBC(Ok, CodigoSelecionado(cbxICMSModBC));
   Det.Imposto.ICMS.pRedBC := speICMSPRedBC.Value;
@@ -1312,18 +1312,18 @@ begin
   Det.Imposto.IPI.pIPI := speIPIPIPI.Value;
   Det.Imposto.IPI.vIPI := speIPIVIPI.Value;
   if cbxPISCST.ItemIndex >= 0 then
-    Det.Imposto.PIS.CST := StrToCSTPIS(Ok, CodigoSelecionado(cbxPISCST));
+    Det.Imposto.PIS.CST := StrToCSTPIS(CodigoSelecionado(cbxPISCST));
   Det.Imposto.PIS.vBC := spePISVBC.Value;
   Det.Imposto.PIS.pPIS := spePISPPIS.Value;
   Det.Imposto.PIS.vPIS := spePISVPIS.Value;
   if cbxCOFINSCST.ItemIndex >= 0 then
-    Det.Imposto.COFINS.CST := StrToCSTCOFINS(Ok, CodigoSelecionado(cbxCOFINSCST));
+    Det.Imposto.COFINS.CST := StrToCSTCOFINS(CodigoSelecionado(cbxCOFINSCST));
   Det.Imposto.COFINS.vBC := speCOFINSVBC.Value;
   Det.Imposto.COFINS.pCOFINS := speCOFINSPCOFINS.Value;
   Det.Imposto.COFINS.vCOFINS := speCOFINSVCOFINS.Value;
   if cbxIBSCBSCST.ItemIndex >= 0 then
     Det.Imposto.IBSCBS.CST := StrToCSTIBSCBS(CodigoSelecionado(cbxIBSCBSCST));
-  Det.Imposto.IBSCBS.cClassTrib := StrTocClassTrib(Trim(edtIBSCBSCClassTrib.Text));
+  Det.Imposto.IBSCBS.cClassTrib := Trim(edtIBSCBSCClassTrib.Text);
   Det.Imposto.IBSCBS.gIBSCBS.vBC := speIBSCBSVBC.Value;
   Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.pIBSUF := speIBSUFPIBSUF.Value;
   Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF := speIBSUFVIBSUF.Value;
@@ -1337,10 +1337,10 @@ begin
   if EhSimplesNacional(FEmissao.NFe) then
   begin
     if cbxICMSCSOSN.ItemIndex >= 0 then
-      Det.Imposto.ICMS.CSOSN := StrToCSOSNIcms(Ok, CodigoSelecionado(cbxICMSCSOSN));
+      Det.Imposto.ICMS.CSOSN := StrToCSOSNIcms(CodigoSelecionado(cbxICMSCSOSN));
   end
   else if cbxICMSCST.ItemIndex >= 0 then
-    Det.Imposto.ICMS.CST := StrToCSTICMS(Ok, CodigoSelecionado(cbxICMSCST));
+    Det.Imposto.ICMS.CST := StrToCSTICMS(CodigoSelecionado(cbxICMSCST));
   if CodigoSelecionado(cbxICMSMotDesICMS) <> '' then
     Det.Imposto.ICMS.motDesICMS := StrTomotDesICMS(Ok, CodigoSelecionado(cbxICMSMotDesICMS));
 end;
@@ -1524,7 +1524,7 @@ begin
     Codigo := CodigoDoTexto(grdPagamentos.Cells[COL_PAG_TPINTEGRA, Linha]);
     if Codigo <> '' then
     begin
-      Pag.tpIntegra := StrTotpIntegra(Ok, Codigo);
+      Pag.tpIntegra := StrTotpIntegra(Codigo);
       Pag.CNPJ := OnlyNumber(grdPagamentos.Cells[COL_PAG_CNPJ, Linha]);
       Codigo := CodigoDoTexto(grdPagamentos.Cells[COL_PAG_TBAND, Linha]);
       if Codigo <> '' then

@@ -107,6 +107,23 @@ enumerado como se fosse um código real (ex.: `IPI_CST = '00'` em item sem IPI).
 `veicProd`, `comb`, `IPI`, `II`, `PISST`, `COFINSST`, `ISSQN`, `ICMSUFDest`, `IS`, `IBSCBS`,
 `DFeReferenciado` e o grupo de cartão do pagamento (`tpIntegra`).
 
+#### IS e IBS/CBS no layout atual do ACBr
+
+As colunas foram criadas para o layout anterior do ACBr. No layout atual (`ACBrDFe.RTC.Classes`):
+
+| Colunas | Origem |
+|---------|--------|
+| `IS_CSTIS`, `IS_CCLASSTRIBIS`, `IBSCBS_CCLASSTRIB`, `TRIBREG_CCLASSTRIBREG` | strings do ACBr, gravadas sem conversão |
+| `IS_PISESPEC` | `ISel.adRemIS` (alíquota ad rem, antes `pISEspec`) |
+| `IBSCREDPRES_*`, `CBSCREDPRES_*` | `IBSCBS.gCredPresOper` (`gIBSCredPres`/`gCBSCredPres`); o `cCredPres` é único e gravado nas duas colunas `*_CCREDPRES` |
+| `MONO_VIBSMONO`, `MONO_VCBSMONO`, `MONO_VIBSMONORETEN`, `MONO_VCBSMONORETEN`, `MONO_VIBSMONORET`, `MONO_VCBSMONORET` | soma das modalidades ad rem (`g*MonoAdRem`) e ad valorem (`g*MonoAdValorem`); o item usa uma delas |
+| `MONO_QBCMONO`, `MONO_QBCMONORETEN` | quantidade da modalidade ad rem do IBS ou, se zero, da CBS |
+| `MONO_ADREMIBS`, `MONO_ADREMCBS`, `MONO_ADREMIBSRETEN`, `MONO_ADREMCBSRETEN` | alíquotas da modalidade ad rem |
+| `MONO_QBCMONORET`, `MONO_ADREMIBSRET`, `MONO_ADREMCBSRET`, `MONO_PDIFIBS`, `MONO_VIBSMONODIF`, `MONO_PDIFCBS`, `MONO_VCBSMONODIF` | removidos do layout; sempre NULL |
+
+O grupo IBS/CBS do item é gravado quando há `gIBSCBS.vBC`, valor total monofásico do item
+(`vTotIBSMonoItem`/`vTotCBSMonoItem`) ou transferência de crédito.
+
 `ICMS_CST` é gravado quando o emitente é do regime normal (`CRT` 3 ou 2) e `ICMS_CSOSN` no Simples
 Nacional (`CRT` 1 ou 4).
 

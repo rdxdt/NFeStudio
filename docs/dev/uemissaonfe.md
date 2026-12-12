@@ -108,6 +108,9 @@ Entre outras, o ACBr verifica as regras da NFC-e, as referências da complementa
 (321), GTIN, NCM, CST incompatível com o destinatário, totais (531 a 610), pagamentos e troco (865 a 871), fatura e
 duplicatas (851 a 902).
 
+Nota sem itens não passa pelas regras do ACBr: a regra 321 lê `Det[0]` sem verificar a quantidade de itens e
+geraria `EListError`. A falta de itens já é reportada por `ValidarItens`.
+
 A lista `CFOPS_DEVOLUCAO` só gera aviso, pois os CFOPs aceitos na devolução variam com a legislação. Revise-a se
 precisar de CFOPs específicos.
 

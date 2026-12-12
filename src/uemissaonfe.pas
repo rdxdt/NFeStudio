@@ -65,7 +65,7 @@ implementation
 
 uses
   StrUtils, Math, ACBrUtil.Strings, ACBrUtil.Base, ACBrUtil.Math, ACBrDFeUtil,
-  pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrNFeNotasFiscais;
+  pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrNFeNotasFiscais, ACBrDFe.RTC.Classes;
 
 const
   // mesmas seção/chaves gravadas pelo frmConfig
@@ -756,6 +756,10 @@ var
   I: integer;
 begin
   Nota := FACBrNFe.NotasFiscais[0];
+  // workaround: a regra 321 do ACBr lê Det[0] sem checar a quantidade de itens e gera EListError;
+  // a nota sem itens já é rejeitada por ValidarItens
+  if Nota.NFe.Det.Count = 0 then
+    Exit;
   // gera a chave/ID usados pelas regras (ex.: 253, dígito da chave)
   Nota.GerarXML;
   if Nota.ValidarRegrasdeNegocios then

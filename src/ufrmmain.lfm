@@ -2558,10 +2558,21 @@ object frmMain: TfrmMain
       Flat = True
       OnClick = btnEmissaoClick
     end
-    object btnRelatorios: TSpeedButton
+    object btnSAENFCe: TSpeedButton
       Left = 9
       Height = 22
       Top = 69
+      Width = 152
+      Align = alTop
+      BorderSpacing.Around = 8
+      Caption = 'Baixar XML NFC-e (SP)'
+      Flat = True
+      OnClick = btnSAENFCeClick
+    end
+    object btnRelatorios: TSpeedButton
+      Left = 9
+      Height = 22
+      Top = 99
       Width = 152
       Align = alTop
       BorderSpacing.Around = 8
@@ -2569,10 +2580,21 @@ object frmMain: TfrmMain
       Flat = True
       OnClick = btnRelatoriosClick
     end
+    object btnStatusServico: TSpeedButton
+      Left = 9
+      Height = 22
+      Top = 129
+      Width = 152
+      Align = alTop
+      BorderSpacing.Around = 8
+      Caption = 'Testar SEFAZ'
+      Flat = True
+      OnClick = btnStatusServicoClick
+    end
     object btnConfig: TSpeedButton
       Left = 9
       Height = 22
-      Top = 99
+      Top = 159
       Width = 152
       Align = alTop
       BorderSpacing.Around = 8
@@ -2583,7 +2605,7 @@ object frmMain: TfrmMain
     object btnMostraBusca: TSpeedButton
       Left = 9
       Height = 22
-      Top = 129
+      Top = 159
       Width = 152
       Align = alTop
       BorderSpacing.Around = 8

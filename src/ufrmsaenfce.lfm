@@ -1,0 +1,258 @@
+object frmSAENFCe: TfrmSAENFCe
+  Left = 300
+  Height = 540
+  Top = 150
+  Width = 780
+  Caption = 'SAE NFC-e - Listagem e download de XML (SEFAZ-SP)'
+  ClientHeight = 540
+  ClientWidth = 780
+  Constraints.MinHeight = 400
+  Constraints.MinWidth = 700
+  Position = poMainFormCenter
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  object pnlFiltro: TPanel
+    Left = 0
+    Height = 72
+    Top = 0
+    Width = 780
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 72
+    ClientWidth = 780
+    TabOrder = 0
+    object lblDataInicial: TLabel
+      Left = 12
+      Height = 18
+      Top = 10
+      Width = 150
+      Caption = 'Emissão inicial'
+    end
+    object dtpDataInicial: TDateTimePicker
+      Left = 12
+      Height = 28
+      Top = 32
+      Width = 160
+      CenturyFrom = 1941
+      MaxDate = 2958465
+      MinDate = -53780
+      TabOrder = 0
+      TrailingSeparator = False
+      TextForNullDate = 'NULL'
+      LeadingZeros = True
+      Kind = dtkDateTime
+      TimeFormat = tf24
+      TimeDisplay = tdHM
+      DateMode = dmComboBox
+      Date = 46365
+      Time = 0
+      UseDefaultSeparators = True
+      HideDateTimeParts = []
+      MonthNames = 'Long'
+    end
+    object lblDataFinal: TLabel
+      Left = 188
+      Height = 18
+      Top = 10
+      Width = 150
+      Caption = 'Emissão final'
+    end
+    object dtpDataFinal: TDateTimePicker
+      Left = 188
+      Height = 28
+      Top = 32
+      Width = 160
+      CenturyFrom = 1941
+      MaxDate = 2958465
+      MinDate = -53780
+      TabOrder = 1
+      TrailingSeparator = False
+      TextForNullDate = 'NULL'
+      LeadingZeros = True
+      Kind = dtkDateTime
+      TimeFormat = tf24
+      TimeDisplay = tdHM
+      DateMode = dmComboBox
+      Date = 46366
+      Time = 0
+      UseDefaultSeparators = True
+      HideDateTimeParts = []
+      MonthNames = 'Long'
+    end
+    object btnListar: TButton
+      Left = 364
+      Height = 32
+      Top = 30
+      Width = 120
+      Caption = 'Listar chaves'
+      OnClick = btnListarClick
+      TabOrder = 2
+    end
+    object lblResumo: TLabel
+      Left = 500
+      Height = 18
+      Top = 38
+      Width = 268
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = ''
+    end
+  end
+  object grdChaves: TStringGrid
+    Left = 12
+    Height = 304
+    Top = 72
+    Width = 756
+    Align = alClient
+    BorderSpacing.Left = 12
+    BorderSpacing.Right = 12
+    ColCount = 5
+    Columns = <
+      item
+        ButtonStyle = cbsCheckboxColumn
+        Title.Caption = 'Baixar'
+        Width = 60
+        ValueChecked = '1'
+        ValueUnchecked = '0'
+      end
+      item
+        ReadOnly = True
+        Title.Caption = 'Chave de acesso'
+        Width = 360
+      end
+      item
+        Alignment = taRightJustify
+        ReadOnly = True
+        Title.Caption = 'Série'
+        Width = 60
+      end
+      item
+        Alignment = taRightJustify
+        ReadOnly = True
+        Title.Caption = 'Número'
+        Width = 100
+      end
+      item
+        ReadOnly = True
+        Title.Caption = 'Situação'
+        Width = 110
+      end>
+    FixedCols = 0
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goEditing, goSmoothScroll]
+    RowCount = 1
+    TabOrder = 1
+  end
+  object pnlDownload: TPanel
+    Left = 0
+    Height = 104
+    Top = 376
+    Width = 780
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 104
+    ClientWidth = 780
+    TabOrder = 2
+    object lblPasta: TLabel
+      Left = 12
+      Height = 18
+      Top = 10
+      Width = 200
+      Caption = 'Pasta de destino dos XMLs'
+    end
+    object edtPasta: TDirectoryEdit
+      Left = 12
+      Height = 28
+      Top = 32
+      Width = 756
+      ShowHidden = False
+      ButtonWidth = 28
+      NumGlyphs = 1
+      Anchors = [akTop, akLeft, akRight]
+      MaxLength = 0
+      TabOrder = 0
+    end
+    object chkImportar: TCheckBox
+      Left = 12
+      Height = 22
+      Top = 70
+      Width = 300
+      Caption = 'Importar as notas baixadas para o banco'
+      Checked = True
+      State = cbChecked
+      TabOrder = 1
+    end
+  end
+  object pnlBotoes: TPanel
+    Left = 12
+    Height = 44
+    Top = 484
+    Width = 756
+    Align = alBottom
+    BorderSpacing.Left = 12
+    BorderSpacing.Right = 12
+    BorderSpacing.Bottom = 12
+    BevelOuter = bvNone
+    ClientHeight = 44
+    ClientWidth = 756
+    TabOrder = 3
+    object btnMarcarTodas: TButton
+      Left = 0
+      Height = 32
+      Top = 6
+      Width = 120
+      Align = alLeft
+      BorderSpacing.Top = 6
+      Caption = 'Marcar todas'
+      OnClick = btnMarcarTodasClick
+      TabOrder = 0
+    end
+    object btnDesmarcarTodas: TButton
+      Left = 126
+      Height = 32
+      Top = 6
+      Width = 120
+      Align = alLeft
+      BorderSpacing.Left = 6
+      BorderSpacing.Top = 6
+      Caption = 'Desmarcar todas'
+      OnClick = btnDesmarcarTodasClick
+      TabOrder = 1
+    end
+    object pgbProgresso: TProgressBar
+      Left = 258
+      Height = 20
+      Top = 12
+      Width = 254
+      Align = alClient
+      BorderSpacing.Left = 12
+      BorderSpacing.Top = 12
+      BorderSpacing.Right = 12
+      BorderSpacing.Bottom = 12
+      TabOrder = 2
+    end
+    object btnBaixar: TButton
+      Left = 524
+      Height = 32
+      Top = 6
+      Width = 110
+      Align = alRight
+      BorderSpacing.Top = 6
+      Caption = 'Baixar XML'
+      OnClick = btnBaixarClick
+      TabOrder = 3
+    end
+    object btnFechar: TButton
+      Left = 646
+      Height = 32
+      Top = 6
+      Width = 110
+      Align = alRight
+      BorderSpacing.Left = 12
+      BorderSpacing.Top = 6
+      Cancel = True
+      Caption = 'Fechar'
+      ModalResult = 2
+      TabOrder = 4
+    end
+  end
+end

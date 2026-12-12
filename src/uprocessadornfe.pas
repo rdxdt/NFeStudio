@@ -110,6 +110,15 @@ begin
     Q.ParamByName(Nome).AsDateTime := Valor;
 end;
 
+function ValorIBSouCBS(ValorIBS, ValorCBS: double): double;
+begin
+  // quantidade tributada informada nos grupos de IBS e de CBS; usa a do IBS e, sem ela, a da CBS
+  if ValorIBS <> 0 then
+    Result := ValorIBS
+  else
+    Result := ValorCBS;
+end;
+
 procedure AtribuirData(Q: TZQuery; const Nome: string; Valor: TDateTime);
 begin
   if Valor = 0 then
@@ -931,19 +940,20 @@ begin
     end;
     if (Det.Imposto.ISel.vBCIS > 0) or (Det.Imposto.ISel.pIS > 0) or (Det.Imposto.ISel.uTrib <> '') then
     begin
-      AtribuirTexto(Q, 'IS_CSTIS', CSTISToStr(Det.Imposto.ISel.CSTIS));
-      AtribuirTexto(Q, 'IS_CCLASSTRIBIS', cClassTribISToStr(Det.Imposto.ISel.cClassTribIS));
+      AtribuirTexto(Q, 'IS_CSTIS', Det.Imposto.ISel.CSTIS);
+      AtribuirTexto(Q, 'IS_CCLASSTRIBIS', Det.Imposto.ISel.cClassTribIS);
       AtribuirNumero(Q, 'IS_VBCIS', Det.Imposto.ISel.vBCIS);
       AtribuirNumero(Q, 'IS_PIS', Det.Imposto.ISel.pIS);
-      AtribuirNumero(Q, 'IS_PISESPEC', Det.Imposto.ISel.pISEspec);
+      // a alíquota específica (pISEspec) passou a ser a alíquota ad rem (adRemIS) no layout atual
+      AtribuirNumero(Q, 'IS_PISESPEC', Det.Imposto.ISel.adRemIS);
       AtribuirTexto(Q, 'IS_UTRIB', Det.Imposto.ISel.uTrib);
       AtribuirNumero(Q, 'IS_QTRIB', Det.Imposto.ISel.qTrib);
       AtribuirNumero(Q, 'IS_VIS', Det.Imposto.ISel.vIS);
     end;
-    if (Det.Imposto.IBSCBS.gIBSCBS.vBC > 0) or (Det.Imposto.IBSCBS.gIBSCBSMono.adRemIBS > 0) or (Det.Imposto.IBSCBS.gTransfCred.vIBS > 0) or (Det.Imposto.IBSCBS.gTransfCred.vCBS > 0) then
+    if (Det.Imposto.IBSCBS.gIBSCBS.vBC > 0) or (Det.Imposto.IBSCBS.gIBSCBSMono.vTotIBSMonoItem > 0) or (Det.Imposto.IBSCBS.gIBSCBSMono.vTotCBSMonoItem > 0) or (Det.Imposto.IBSCBS.gTransfCred.vIBS > 0) or (Det.Imposto.IBSCBS.gTransfCred.vCBS > 0) then
     begin
       AtribuirTexto(Q, 'IBSCBS_CST', CSTIBSCBSToStr(Det.Imposto.IBSCBS.CST));
-      AtribuirTexto(Q, 'IBSCBS_CCLASSTRIB', cClassTribToStr(Det.Imposto.IBSCBS.cClassTrib));
+      AtribuirTexto(Q, 'IBSCBS_CCLASSTRIB', Det.Imposto.IBSCBS.cClassTrib);
       AtribuirNumero(Q, 'IBSCBS_VBC', Det.Imposto.IBSCBS.gIBSCBS.vBC);
       AtribuirNumero(Q, 'IBSUF_PIBSUF', Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.pIBSUF);
       AtribuirNumero(Q, 'IBSUF_PDIF', Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.gDif.pDif);
@@ -967,46 +977,52 @@ begin
       AtribuirNumero(Q, 'CBS_PALIQEFET', Det.Imposto.IBSCBS.gIBSCBS.gCBS.gRed.pAliqEfet);
       AtribuirNumero(Q, 'CBS_VCBS', Det.Imposto.IBSCBS.gIBSCBS.gCBS.vCBS);
       AtribuirTexto(Q, 'TRIBREG_CSTREG', CSTIBSCBSToStr(Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.CSTReg));
-      AtribuirTexto(Q, 'TRIBREG_CCLASSTRIBREG', cClassTribToStr(Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.cClassTribReg));
+      AtribuirTexto(Q, 'TRIBREG_CCLASSTRIBREG', Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.cClassTribReg);
       AtribuirNumero(Q, 'TRIBREG_PALIQEFETREGIBSUF', Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.pAliqEfetRegIBSUF);
       AtribuirNumero(Q, 'TRIBREG_VTRIBREGIBSUF', Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.vTribRegIBSUF);
       AtribuirNumero(Q, 'TRIBREG_PALIQEFETREGIBSMUN', Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.pAliqEfetRegIBSMun);
       AtribuirNumero(Q, 'TRIBREG_VTRIBREGIBSMUN', Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.vTribRegIBSMun);
       AtribuirNumero(Q, 'TRIBREG_PALIQEFETREGCBS', Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.pAliqEfetRegCBS);
       AtribuirNumero(Q, 'TRIBREG_VTRIBREGCBS', Det.Imposto.IBSCBS.gIBSCBS.gTribRegular.vTribRegCBS);
-      AtribuirTexto(Q, 'IBSCREDPRES_CCREDPRES', cCredPresToStr(Det.Imposto.IBSCBS.gIBSCBS.gIBSCredPres.cCredPres));
-      AtribuirNumero(Q, 'IBSCREDPRES_PCREDPRES', Det.Imposto.IBSCBS.gIBSCBS.gIBSCredPres.pCredPres);
-      AtribuirNumero(Q, 'IBSCREDPRES_VCREDPRES', Det.Imposto.IBSCBS.gIBSCBS.gIBSCredPres.vCredPres);
-      AtribuirNumero(Q, 'IBSCREDPRES_VCREDPRESCONDSUS', Det.Imposto.IBSCBS.gIBSCBS.gIBSCredPres.vCredPresCondSus);
-      AtribuirTexto(Q, 'CBSCREDPRES_CCREDPRES', cCredPresToStr(Det.Imposto.IBSCBS.gIBSCBS.gCBSCredPres.cCredPres));
-      AtribuirNumero(Q, 'CBSCREDPRES_PCREDPRES', Det.Imposto.IBSCBS.gIBSCBS.gCBSCredPres.pCredPres);
-      AtribuirNumero(Q, 'CBSCREDPRES_VCREDPRES', Det.Imposto.IBSCBS.gIBSCBS.gCBSCredPres.vCredPres);
-      AtribuirNumero(Q, 'CBSCREDPRES_VCREDPRESCONDSUS', Det.Imposto.IBSCBS.gIBSCBS.gCBSCredPres.vCredPresCondSus);
+      // o crédito presumido saiu do gIBSCBS para o gCredPresOper, com um único cCredPres para IBS e CBS
+      AtribuirTexto(Q, 'IBSCREDPRES_CCREDPRES', cCredPresToStr(Det.Imposto.IBSCBS.gCredPresOper.cCredPres));
+      AtribuirNumero(Q, 'IBSCREDPRES_PCREDPRES', Det.Imposto.IBSCBS.gCredPresOper.gIBSCredPres.pCredPres);
+      AtribuirNumero(Q, 'IBSCREDPRES_VCREDPRES', Det.Imposto.IBSCBS.gCredPresOper.gIBSCredPres.vCredPres);
+      AtribuirNumero(Q, 'IBSCREDPRES_VCREDPRESCONDSUS', Det.Imposto.IBSCBS.gCredPresOper.gIBSCredPres.vCredPresCondSus);
+      AtribuirTexto(Q, 'CBSCREDPRES_CCREDPRES', cCredPresToStr(Det.Imposto.IBSCBS.gCredPresOper.cCredPres));
+      AtribuirNumero(Q, 'CBSCREDPRES_PCREDPRES', Det.Imposto.IBSCBS.gCredPresOper.gCBSCredPres.pCredPres);
+      AtribuirNumero(Q, 'CBSCREDPRES_VCREDPRES', Det.Imposto.IBSCBS.gCredPresOper.gCBSCredPres.vCredPres);
+      AtribuirNumero(Q, 'CBSCREDPRES_VCREDPRESCONDSUS', Det.Imposto.IBSCBS.gCredPresOper.gCBSCredPres.vCredPresCondSus);
       AtribuirNumero(Q, 'TRIBCOMPRAGOV_PALIQIBSUF', Det.Imposto.IBSCBS.gIBSCBS.gTribCompraGov.pAliqIBSUF);
       AtribuirNumero(Q, 'TRIBCOMPRAGOV_VTRIBIBSUF', Det.Imposto.IBSCBS.gIBSCBS.gTribCompraGov.vTribIBSUF);
       AtribuirNumero(Q, 'TRIBCOMPRAGOV_PALIQIBSMUN', Det.Imposto.IBSCBS.gIBSCBS.gTribCompraGov.pAliqIBSMun);
       AtribuirNumero(Q, 'TRIBCOMPRAGOV_VTRIBIBSMUN', Det.Imposto.IBSCBS.gIBSCBS.gTribCompraGov.vTribIBSMun);
       AtribuirNumero(Q, 'TRIBCOMPRAGOV_PALIQCBS', Det.Imposto.IBSCBS.gIBSCBS.gTribCompraGov.pAliqCBS);
       AtribuirNumero(Q, 'TRIBCOMPRAGOV_VTRIBCBS', Det.Imposto.IBSCBS.gIBSCBS.gTribCompraGov.vTribCBS);
-      AtribuirNumero(Q, 'MONO_QBCMONO', Det.Imposto.IBSCBS.gIBSCBSMono.qBCMono);
-      AtribuirNumero(Q, 'MONO_ADREMIBS', Det.Imposto.IBSCBS.gIBSCBSMono.adRemIBS);
-      AtribuirNumero(Q, 'MONO_ADREMCBS', Det.Imposto.IBSCBS.gIBSCBSMono.adRemCBS);
-      AtribuirNumero(Q, 'MONO_VIBSMONO', Det.Imposto.IBSCBS.gIBSCBSMono.vIBSMono);
-      AtribuirNumero(Q, 'MONO_VCBSMONO', Det.Imposto.IBSCBS.gIBSCBSMono.vCBSMono);
-      AtribuirNumero(Q, 'MONO_QBCMONORETEN', Det.Imposto.IBSCBS.gIBSCBSMono.qBCMonoReten);
-      AtribuirNumero(Q, 'MONO_ADREMIBSRETEN', Det.Imposto.IBSCBS.gIBSCBSMono.adRemIBSReten);
-      AtribuirNumero(Q, 'MONO_VIBSMONORETEN', Det.Imposto.IBSCBS.gIBSCBSMono.vIBSMonoReten);
-      AtribuirNumero(Q, 'MONO_ADREMCBSRETEN', Det.Imposto.IBSCBS.gIBSCBSMono.adRemCBSReten);
-      AtribuirNumero(Q, 'MONO_VCBSMONORETEN', Det.Imposto.IBSCBS.gIBSCBSMono.vCBSMonoReten);
-      AtribuirNumero(Q, 'MONO_QBCMONORET', Det.Imposto.IBSCBS.gIBSCBSMono.qBCMonoRet);
-      AtribuirNumero(Q, 'MONO_ADREMIBSRET', Det.Imposto.IBSCBS.gIBSCBSMono.adRemIBSRet);
-      AtribuirNumero(Q, 'MONO_VIBSMONORET', Det.Imposto.IBSCBS.gIBSCBSMono.vIBSMonoRet);
-      AtribuirNumero(Q, 'MONO_ADREMCBSRET', Det.Imposto.IBSCBS.gIBSCBSMono.adRemCBSRet);
-      AtribuirNumero(Q, 'MONO_VCBSMONORET', Det.Imposto.IBSCBS.gIBSCBSMono.vCBSMonoRet);
-      AtribuirNumero(Q, 'MONO_PDIFIBS', Det.Imposto.IBSCBS.gIBSCBSMono.pDifIBS);
-      AtribuirNumero(Q, 'MONO_VIBSMONODIF', Det.Imposto.IBSCBS.gIBSCBSMono.vIBSMonoDif);
-      AtribuirNumero(Q, 'MONO_PDIFCBS', Det.Imposto.IBSCBS.gIBSCBSMono.pDifCBS);
-      AtribuirNumero(Q, 'MONO_VCBSMONODIF', Det.Imposto.IBSCBS.gIBSCBSMono.vCBSMonoDif);
+      // o monofásico passou a ter as modalidades ad rem (quantidade x alíquota) e ad valorem (base x
+      // alíquota), separadas para IBS e CBS; os valores somam as duas (o item usa uma delas) e
+      // quantidade/alíquota vêm da ad rem. Retido anteriormente só tem o valor e o diferimento saiu do
+      // layout: MONO_QBCMONORET, MONO_ADREM*RET, MONO_PDIF* e MONO_V*MONODIF ficam NULL
+      AtribuirNumero(Q, 'MONO_QBCMONO', ValorIBSouCBS(Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdRem.gMonoPadrao.qBCMono,
+        Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdRem.gMonoPadrao.qBCMono));
+      AtribuirNumero(Q, 'MONO_ADREMIBS', Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdRem.gMonoPadrao.adRemIBS);
+      AtribuirNumero(Q, 'MONO_ADREMCBS', Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdRem.gMonoPadrao.adRemCBS);
+      AtribuirNumero(Q, 'MONO_VIBSMONO', Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdRem.gMonoPadrao.vIBSMono +
+        Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdValorem.gMonoPadrao.vIBSMono);
+      AtribuirNumero(Q, 'MONO_VCBSMONO', Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdRem.gMonoPadrao.vCBSMono +
+        Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdValorem.gMonoPadrao.vCBSMono);
+      AtribuirNumero(Q, 'MONO_QBCMONORETEN', ValorIBSouCBS(Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdRem.gMonoReten.qBCMonoReten,
+        Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdRem.gMonoReten.qBCMonoReten));
+      AtribuirNumero(Q, 'MONO_ADREMIBSRETEN', Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdRem.gMonoReten.adRemIBSReten);
+      AtribuirNumero(Q, 'MONO_VIBSMONORETEN', Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdRem.gMonoReten.vIBSMonoReten +
+        Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdValorem.gMonoReten.vIBSMonoReten);
+      AtribuirNumero(Q, 'MONO_ADREMCBSRETEN', Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdRem.gMonoReten.adRemCBSReten);
+      AtribuirNumero(Q, 'MONO_VCBSMONORETEN', Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdRem.gMonoReten.vCBSMonoReten +
+        Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdValorem.gMonoReten.vCBSMonoReten);
+      AtribuirNumero(Q, 'MONO_VIBSMONORET', Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdRem.gMonoRet.vIBSMonoRet +
+        Det.Imposto.IBSCBS.gIBSCBSMono.gIBSMonoAdValorem.gMonoRet.vIBSMonoRet);
+      AtribuirNumero(Q, 'MONO_VCBSMONORET', Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdRem.gMonoRet.vCBSMonoRet +
+        Det.Imposto.IBSCBS.gIBSCBSMono.gCBSMonoAdValorem.gMonoRet.vCBSMonoRet);
       AtribuirNumero(Q, 'MONO_VTOTIBSMONOITEM', Det.Imposto.IBSCBS.gIBSCBSMono.vTotIBSMonoItem);
       AtribuirNumero(Q, 'MONO_VTOTCBSMONOITEM', Det.Imposto.IBSCBS.gIBSCBSMono.vTotCBSMonoItem);
       AtribuirNumero(Q, 'TRANSFCRED_VIBS', Det.Imposto.IBSCBS.gTransfCred.vIBS);

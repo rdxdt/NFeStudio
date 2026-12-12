@@ -208,7 +208,7 @@ begin
   Det.Imposto.PIS.CST := pis07;
   Det.Imposto.COFINS.CST := cof07;
   Det.Imposto.IBSCBS.CST := cst000;
-  Det.Imposto.IBSCBS.cClassTrib := ct000001;
+  Det.Imposto.IBSCBS.cClassTrib := '000001';
   Det.Imposto.IBSCBS.gIBSCBS.vBC := 21;
   Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.pIBSUF := 0.1;
   Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF := 0.02;
