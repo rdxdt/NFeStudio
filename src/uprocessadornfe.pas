@@ -53,7 +53,7 @@ implementation
 
 uses
   StrUtils, Forms, ZAbstractConnection, pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrNFeNotasFiscais,
-  udmdnfe;
+  udmdnfe, ulog;
 
 const
   TAMANHO_CHAVE = 44;
@@ -65,6 +65,7 @@ const
   MSG_SEM_NFE = '%s: arquivo ignorado, não contém NFe';
   MSG_SEM_CHAVE = '%s: NFe ignorada, sem CHNFE';
   MSG_ERRO_GRAVACAO = '%s: erro ao gravar a NFe %s (%s)';
+  ORIGEM_LOG = 'ProcessadorNFe';
 
 procedure LimparParametros(Q: TZQuery);
 var
@@ -183,18 +184,22 @@ begin
   Result := 0;
   FArquivoAtual := 0;
   FTotalArquivos := 0;
+  LogVerboso(ORIGEM_LOG, 'Importação iniciada: ' + Diretorio);
   try
     if FExibirProgresso then
     begin
       FAguarde := TfrmAguarde.Create(nil);
       FAguarde.Exibir;
       FTotalArquivos := ContarArquivos(Diretorio);
+      LogDebug(ORIGEM_LOG, Format('%d arquivo(s) XML encontrado(s)', [FTotalArquivos]));
     end;
     ImportarDiretorio(Diretorio, Result);
   finally
     FreeAndNil(FAguarde);
     FACBrNFe.NotasFiscais.Clear;
   end;
+  LogInfo(ORIGEM_LOG, Format('Importação de %s concluída: %d NFe(s) gravada(s), %d ocorrência(s)',
+    [Diretorio, Result, FLog.Count]));
 end;
 
 function TProcessadorNFe.AtualizarProtocolo(const Chave: string): Boolean;
@@ -217,15 +222,21 @@ begin
     if FACBrNFe.NotasFiscais[0].NFe.procNFe.nProt <> '' then
       Exit;
 
+    LogVerboso(ORIGEM_LOG, 'Consultando o protocolo da NFe ' + Chave + ' na SEFAZ');
     ConsultarSEFAZ;
 
     Nota := FACBrNFe.NotasFiscais[0];
     // nota não autorizada (ex.: 217, não consta na base) volta sem nProt e não é regravada
     if Nota.NFe.procNFe.nProt = '' then
+    begin
+      LogAviso(ORIGEM_LOG, Format('NFe %s sem protocolo após a consulta: %d - %s',
+        [Chave, Nota.NFe.procNFe.cStat, Nota.NFe.procNFe.xMotivo]));
       Exit;
+    end;
     FXMLNFe := Nota.XMLOriginal;
     GravarNFe(Nota.NFe, Chave);
     Result := True;
+    LogInfo(ORIGEM_LOG, 'Protocolo da NFe ' + Chave + ' atualizado: ' + Nota.NFe.procNFe.nProt);
   finally
     FACBrNFe.NotasFiscais.Clear;
   end;
@@ -308,12 +319,14 @@ var
   NFe: TNFe;
   Chave: string;
 begin
+  LogDebug(ORIGEM_LOG, 'Lendo ' + Arquivo);
   FACBrNFe.NotasFiscais.Clear;
   try
     FACBrNFe.NotasFiscais.LoadFromFile(Arquivo);
   except
     on E: Exception do
     begin
+      LogExcecao(E, ORIGEM_LOG, 'Leitura de ' + Arquivo);
       FLog.Add(Format(MSG_ERRO_LEITURA, [Arquivo, E.Message]));
       Exit;
     end;
@@ -322,6 +335,7 @@ begin
   if FACBrNFe.NotasFiscais.Count = 0 then
   begin
     FLog.Add(Format(MSG_SEM_NFE, [Arquivo]));
+    LogAviso(ORIGEM_LOG, FLog[FLog.Count - 1]);
     Exit;
   end;
 
@@ -333,6 +347,7 @@ begin
     if Chave = '' then
     begin
       FLog.Add(Format(MSG_SEM_CHAVE, [Arquivo]));
+      LogAviso(ORIGEM_LOG, FLog[FLog.Count - 1]);
       Continue;
     end;
     try
@@ -340,9 +355,13 @@ begin
       FXMLNFe := FACBrNFe.NotasFiscais[I].XMLOriginal;
       GravarNFe(NFe, Chave);
       Inc(Quantidade);
+      LogDebug(ORIGEM_LOG, 'NFe ' + Chave + ' gravada');
     except
       on E: Exception do
+      begin
+        LogExcecao(E, ORIGEM_LOG, 'Gravação da NFe ' + Chave + ' (' + Arquivo + ')');
         FLog.Add(Format(MSG_ERRO_GRAVACAO, [Arquivo, Chave, E.Message]));
+      end;
     end;
   end;
 end;
@@ -374,6 +393,8 @@ begin
     GravarPagamentos(NFe, Chave);
     Conexao.Commit;
   except
+    // a exceção segue para quem chamou, que a registra no log
+    LogDebug(ORIGEM_LOG, 'Rollback da gravação da NFe ' + Chave);
     Conexao.Rollback;
     raise;
   end;

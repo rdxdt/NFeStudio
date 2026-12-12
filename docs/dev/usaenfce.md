@@ -102,6 +102,12 @@ function ConsultarDownload(const Chave: string): TRetObterDFe; virtual;
 Protegidos. Executam `ACBrNFe.ObterListaChaves`/`ACBrNFe.ObterDownloadXml` e retornam
 `ACBrNFe.WebServices.ObterDFe.retObterDFe`. São sobrescritos nos testes para não acessar a SEFAZ.
 
+### Log
+
+Usa a [ulog](ulog.md) com a origem `SAENFCe`: `VERBOSO` no início da listagem e do download, `INFO` com os
+totais ao final, `DEBUG` com cada consulta da listagem (`cStat`, quantidade de chaves e se veio incompleta) e
+cada download (chave, arquivo e eventos) e `ERRO` (`LogExcecao`) para cada chave com falha em `Baixar`.
+
 ## Testes
 
 `tests/tstsaenfce.pas` (projeto `tests/nfestudiotests.lpi`). Usa `TSAENFCeMock`, que sobrescreve

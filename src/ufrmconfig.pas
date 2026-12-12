@@ -271,8 +271,15 @@ type
     btnCancelar: TButton;
     btnSalvar: TButton;
     ACBrNFe1: TACBrNFe;
+    grpGeralLog: TGroupBox;
+    lblModoLog: TLabel;
+    cbxModoLog: TComboBox;
+    lblPastaLog: TLabel;
+    edtPastaLog: TEdit;
+    btnAbrirPastaLog: TButton;
     procedure btnSalvarClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
+    procedure btnAbrirPastaLogClick(Sender: TObject);
   private
     FArquivoIni: string;
     procedure CarregarGeral;
@@ -294,6 +301,8 @@ type
     procedure SalvarEmitente(Ini: TCustomIniFile);
     procedure CarregarConsultaCNPJ(Ini: TCustomIniFile);
     procedure SalvarConsultaCNPJ(Ini: TCustomIniFile);
+    procedure CarregarLog(Ini: TCustomIniFile);
+    procedure SalvarLog(Ini: TCustomIniFile);
   public
     class function Executar(const ArquivoIni: string): Boolean;
   end;
@@ -305,7 +314,7 @@ implementation
 
 uses
   StrUtils, blcksock, synacode, ACBrConsultaCNPJ, ACBrDFeSSL, ACBrUtil.DateTime, ACBrUtil.Strings, ACBrUtil.FilesIO, ACBrValidador, pcnConversao,
-  pcnConversaoNFe;
+  pcnConversaoNFe, LCLIntf, ulog;
 
 {$R *.lfm}
 
@@ -347,6 +356,27 @@ begin
   {$ENDIF}
 end;
 
+procedure TfrmConfig.btnAbrirPastaLogClick(Sender: TObject);
+begin
+  // a pasta só é criada na primeira gravação; o gerenciador de arquivos não abre pasta inexistente
+  ForceDirectories(PastaLogs);
+  OpenDocument(PastaLogs);
+end;
+
+procedure TfrmConfig.CarregarLog(Ini: TCustomIniFile);
+begin
+  cbxModoLog.ItemIndex := Ord(LerModoLogIni(Ini));
+  edtPastaLog.Text := PastaLogs;
+end;
+
+procedure TfrmConfig.SalvarLog(Ini: TCustomIniFile);
+begin
+  if cbxModoLog.ItemIndex < 0 then
+    GravarModoLogIni(Ini, mlNormal)
+  else
+    GravarModoLogIni(Ini, TModoLog(cbxModoLog.ItemIndex));
+end;
+
 procedure TfrmConfig.CarregarIni;
 var
   Ini: TIniFile;
@@ -364,6 +394,7 @@ begin
     CarregarDANFE(Ini);
     CarregarEmitente(Ini);
     CarregarConsultaCNPJ(Ini);
+    CarregarLog(Ini);
   finally
     Ini.Free;
   end;
@@ -384,6 +415,7 @@ begin
     SalvarDANFE(Ini);
     SalvarEmitente(Ini);
     SalvarConsultaCNPJ(Ini);
+    SalvarLog(Ini);
   finally
     Ini.Free;
   end;

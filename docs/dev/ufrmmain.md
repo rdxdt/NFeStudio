@@ -7,7 +7,8 @@ e o `TACBrPosPrinter`.
 
 ### Inicialização (`FormCreate`)
 
-1. `CarregarConfiguracoes` — carrega o arquivo INI (criando-o na primeira execução) e cria as pastas da NFe.
+1. `CarregarConfiguracoes` — carrega o arquivo INI (criando-o na primeira execução), aplica o modo de log de
+   `[Log] Modo` com `DefinirModoLog` (ver [ulog](ulog.md)) e cria as pastas da NFe.
 2. `InicializarBanco` — conecta `ZConnection1` e chama `dmdNFe.CriarTabelas`.
 
 O `dmdNFe` é criado antes do `frmMain` em `nfestudio.lpr`, pois é usado no `FormCreate`.
@@ -138,6 +139,7 @@ Se o arquivo não existir, ele é criado com os paths padrão e os valores atuai
 | `PosPrinter` | Configurações do `ACBrPosPrinter1` (enums gravados como inteiro)          |
 | `DANFE`      | Chave `Componente`: componente de DANFE atribuído ao `ACBrNFe1`           |
 | `Emitente`   | Dados do emissor, editados no `frmConfig` (ver [ufrmconfig](ufrmconfig.md)); ainda não lidos pelo `frmMain` |
+| `Log`        | Chave `Modo`: modo de log (0 normal, 1 verboso, 2 debug), ver [ulog](ulog.md) |
 
 Valores aceitos em `[DANFE] Componente` (valor inválido usa `RL`):
 
@@ -188,3 +190,17 @@ As pastas acima são criadas (`ForceDirectories`) a cada inicialização, com os
 | `TipoDANFEPadrao`         | Opção de impressão correspondente à DANFE configurada             |
 | `ComponenteDANFE`         | Componente de DANFE para a opção escolhida e o modelo da nota     |
 | `RetornoStatusServico`    | Texto com todos os campos do retorno da última consulta de status do serviço |
+| `ResumoConfiguracoes`     | Resumo das configurações do `ACBrNFe1` para o log de debug, sem senhas nem CSC |
+
+### Log
+
+Usa a unit [ulog](ulog.md) com a origem `frmMain`:
+
+- `VERBOSO`: inicialização, carga das configurações, conexão ao banco, abertura de configurações, emissão,
+  SAE, relatórios, importação de XML, consulta de status e impressão da DANFE.
+- `INFO`: resultado da consulta de status do serviço (`cStat` - `xMotivo`).
+- `DEBUG`: resumo das configurações (`ResumoConfiguracoes`), protocolo do banco, retorno completo do status do
+  serviço, componente usado na DANFE, período do filtro e campo/valor da busca.
+- `ERRO`: exceções tratadas nos botões (`LogExcecao`) antes de exibir o `MessageDlg`.
+- `ACBrNFe1GerarLog` (`OnGerarLog` do `ACBrNFe1`, ligado no `.lfm`) repassa as mensagens do ACBr ao log de
+  debug. `Tratado` não é alterado: com `True` o `GerarException` do ACBr deixaria de levantar a exceção.

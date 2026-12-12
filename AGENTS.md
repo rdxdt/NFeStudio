@@ -34,6 +34,7 @@
 - `TZConnection`: con
 - `TZQuery`: qry
 - `TZQuery com comandos diferentes de SELECT`:cmd
+- `TZSQLMonitor`: mon
 - `TDataSource`: dts
 - `TComboBox`: cbx
 - `TCheckBox`: chk

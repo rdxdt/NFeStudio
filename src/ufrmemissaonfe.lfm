@@ -5093,6 +5093,7 @@ object frmEmissaoNFe: TfrmEmissaoNFe
     Configuracoes.WebServices.AguardarConsultaRet = 0
     Configuracoes.WebServices.QuebradeLinha = '|'
     Configuracoes.RespTec.IdCSRT = 0
+    OnGerarLog = ACBrNFe1GerarLog
     Left = 1020
     Top = 8
   end

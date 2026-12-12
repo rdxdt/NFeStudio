@@ -2698,6 +2698,7 @@ object frmMain: TfrmMain
     Configuracoes.WebServices.AguardarConsultaRet = 0
     Configuracoes.WebServices.QuebradeLinha = '|'
     Configuracoes.RespTec.IdCSRT = 0
+    OnGerarLog = ACBrNFe1GerarLog
     Left = 440
     Top = 171
   end

@@ -58,11 +58,12 @@ var
 implementation
 
 uses
-  StrUtils, udmdnfe;
+  StrUtils, udmdnfe, ulog;
 
 {$R *.lfm}
 
 const
+  ORIGEM_LOG = 'frmSAENFCe';
   COL_MARCAR = 0;
   COL_CHAVE = 1;
   COL_SERIE = 2;
@@ -159,7 +160,10 @@ begin
       PreencherGrid(Chaves);
     except
       on E: Exception do
+      begin
+        LogExcecao(E, ORIGEM_LOG, 'Listagem de chaves');
         MessageDlg(E.Message, mtError, [mbOK], 0);
+      end;
     end;
   finally
     Chaves.Free;
@@ -275,6 +279,7 @@ begin
     except
       on E: Exception do
       begin
+        LogExcecao(E, ORIGEM_LOG, 'Download de XML');
         MessageDlg(E.Message, mtError, [mbOK], 0);
         Exit;
       end;

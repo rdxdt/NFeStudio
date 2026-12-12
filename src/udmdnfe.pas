@@ -5,7 +5,8 @@ unit udmdnfe;
 interface
 
 uses
-  Classes, SysUtils, DateUtils, DB, ZDataset, ZAbstractRODataset, ZSqlStrings, ZSqlProcessor, ACBrValidador;
+  Classes, SysUtils, DateUtils, DB, ZDataset, ZAbstractRODataset, ZSqlStrings, ZSqlProcessor, ZSqlMonitor,
+  ACBrValidador;
 
 type
 
@@ -615,8 +616,10 @@ type
     cmdDelNFeVol: TZQuery;
     cmdInsNFePgt: TZQuery;
     cmdDelNFePgt: TZQuery;
+    monSQL: TZSQLMonitor;
     procedure CampoCNPJCPFGetText(Sender: TField; var AText: string; DisplayText: boolean);
     procedure CampoCEPGetText(Sender: TField; var AText: string; DisplayText: boolean);
+    procedure monSQLTrace(Sender: TObject; Event: TZLoggingEvent; var LogTrace: Boolean);
   private
 
   public
@@ -632,6 +635,9 @@ var
 
 implementation
 
+uses
+  TypInfo, ZDbcLogging, ulog;
+
 {$R *.lfm}
 
 const
@@ -641,7 +647,27 @@ const
 
 procedure TdmdNFe.CriarTabelas;
 begin
+  LogVerboso('dmdNFe', 'Criando as tabelas ausentes');
   sqlCreateTables.Execute;
+end;
+
+procedure TdmdNFe.monSQLTrace(Sender: TObject; Event: TZLoggingEvent; var LogTrace: Boolean);
+var
+  Texto: string;
+begin
+  // o monitor fica sempre ativo; o SQL só é gravado no modo debug.
+  // Event.AsString não é usado: repete a data/hora com os minutos trocados pelo mês
+  if LogAtivo(nlDebug) then
+  begin
+    Texto := GetEnumName(TypeInfo(TZLoggingCategory), Ord(Event.Category)) + ': ' + Event.Message;
+    if Event.Error <> '' then
+      Texto := Texto + LineEnding + Format('Erro %d: %s', [Event.ErrorCodeOrAffectedRows, Event.Error])
+    else if Event.ErrorCodeOrAffectedRows > 0 then
+      Texto := Texto + LineEnding + Format('Linhas afetadas: %d', [Event.ErrorCodeOrAffectedRows]);
+    LogDebug('SQL', Texto);
+  end;
+  // não acumula os eventos na TraceList do monitor
+  LogTrace := False;
 end;
 
 procedure TdmdNFe.FiltrarNFeCab(DataInicial, DataFinal: TDateTime);

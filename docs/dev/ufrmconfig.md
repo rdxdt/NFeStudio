@@ -26,6 +26,7 @@ O form não aplica as configurações em outros componentes; quem chama é respo
 - Seção `DANFE`: chave `Componente` (`RL`, `ESCPOS`, `FORTES`, `FORTESA4`), na mesma ordem dos itens de `cbxDANFE`.
 - Seção `Emitente`: dados do emissor, lidos e gravados diretamente no INI (ver abaixo).
 - Seção `ConsultaCNPJ`: configuração do `ACBrConsultaCNPJ1` do [frmEmissaoNFe](ufrmemissaonfe.md) (ver abaixo).
+- Seção `Log`: chave `Modo`, lida e gravada por `LerModoLogIni`/`GravarModoLogIni` da [ulog](ulog.md).
 
 ### Seção `Emitente`
 
@@ -84,17 +85,22 @@ o acrescenta somente na build Windows (`{$IFDEF MSWINDOWS}`), pois a API CNG é 
 
 | Aba           | Conteúdo                                                                  |
 |---------------|---------------------------------------------------------------------------|
-| Geral         | Modelo/versão do documento, forma de emissão, CSC, bibliotecas SSL, opções gerais |
+| Geral         | Modelo/versão do documento, forma de emissão, CSC, bibliotecas SSL, opções gerais, log (modo, pasta e botão "Abrir pasta") |
 | Emitente      | Identificação (CNPJ/CPF, IE, razão social, fantasia, CRT, telefone) e endereço do emissor |
 | WebServices   | UF, ambiente, protocolo SSL, timeouts, fuso horário, proxy               |
 | Certificado   | Arquivo PFX, URL, senha, número de série, responsável técnico (CSRT)     |
-| Arquivos      | Pastas (logs, schemas, NFe, eventos, inutilizações, downloads), arquivos de serviços/municípios, opções de separação |
+| Arquivos      | Pastas (arquivos do ACBr, schemas, NFe, eventos, inutilizações, downloads), arquivos de serviços/municípios, opções de separação. A pasta "logs" daqui é a `PathSalvar` do ACBr, diferente da pasta do log do aplicativo |
 | Impressora    | Configurações do `ACBrPosPrinter` (porta, página de código, barras, QR Code, logotipo, gaveta, modo página) |
 | DANFE         | Componente de DANFE usado pelo `ACBrNFe1` do `frmMain`                    |
 | Consulta CNPJ | Provedor, credenciais, defasagem, arquivo de serviços e pesquisa do IBGE do `ACBrConsultaCNPJ` |
 
 Layout: cada aba tem um `TScrollBox` com `TGroupBox` alinhados ao topo, usando `ChildSizing`
 (duas colunas: rótulo e editor) para dimensionamento automático.
+
+Grupo `grpGeralLog` (aba Geral): `cbxModoLog` com os itens na ordem de `TModoLog` (Normal, Verboso, Debug),
+`edtPastaLog` somente leitura com `PastaLogs` e `btnAbrirPastaLog`, que cria a pasta se ainda não existir e a
+abre no gerenciador de arquivos (`OpenDocument`). O modo salvo é aplicado pelo `frmMain` ao recarregar as
+configurações.
 
 ### Métodos privados
 
@@ -114,6 +120,7 @@ Layout: cada aba tem um `TScrollBox` com `TGroupBox` alinhados ao topo, usando `
 |-----------------------------------------|----------------------------------------------------|
 | `CarregarEmitente` / `SalvarEmitente`   | Seção `Emitente` do INI ↔ aba Emitente. São protegidos para os testes acessarem por uma subclasse, sem abrir o form em modal |
 | `CarregarConsultaCNPJ` / `SalvarConsultaCNPJ` | Seção `ConsultaCNPJ` do INI ↔ aba Consulta CNPJ (protegidos pelo mesmo motivo) |
+| `CarregarLog` / `SalvarLog`             | Seção `Log` do INI ↔ grupo Log da aba Geral (protegidos pelo mesmo motivo); sem seleção grava o modo normal |
 
 ## Testes
 
@@ -121,5 +128,5 @@ Layout: cada aba tem um `TScrollBox` com `TGroupBox` alinhados ao topo, usando `
 `CarregarEmitente`/`SalvarEmitente` e `CarregarConsultaCNPJ`/`SalvarConsultaCNPJ`, e um `TMemIniFile` em memória.
 Confere a carga com máscaras, a gravação sem máscara, o INI vazio (CEP, CRT e UF sem valor), o CNPJ alfanumérico e,
 na consulta de CNPJ, os padrões, a gravação e leitura e a senha com e sem `ChaveCryptINI`. Também confere que
-`cbxSSLXmlSignLib` tem um item para cada valor de `TSSLXmlSignLib`, incluindo `LibXml2`, e que `cbxSSLCryptLib`
-só oferece `CNGCrypt` na build Windows.
+`cbxSSLXmlSignLib` tem um item para cada valor de `TSSLXmlSignLib`, incluindo `LibXml2`, que `cbxSSLCryptLib`
+só oferece `CNGCrypt` na build Windows e a carga/gravação do modo de log (`CarregarLog`/`SalvarLog`).

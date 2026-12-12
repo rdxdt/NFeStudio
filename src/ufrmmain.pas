@@ -251,6 +251,7 @@ type
     procedure btnMenuClick(Sender: TObject);
     procedure btnRelatoriosClick(Sender: TObject);
     procedure btnStatusServicoClick(Sender: TObject);
+    procedure ACBrNFe1GerarLog(const ALogLine: String; var Tratado: Boolean);
     procedure FormCreate(Sender: TObject);
     procedure btnConfigClic(Sender: TObject);
   private
@@ -269,6 +270,7 @@ type
     function TipoDANFEPadrao: TTipoDANFE;
     function ComponenteDANFE(Tipo: TTipoDANFE; Modelo: integer): TACBrDFeDANFeReport;
     function RetornoStatusServico: string;
+    function ResumoConfiguracoes: string;
   public
     procedure ImprimirDANFE(const Chave: string);
 
@@ -284,7 +286,7 @@ uses
   WinDirs,
   {$ENDIF}
   udmdnfe, ufrmconfig, ufrmnfedetalhes, ufrmrelatorios, ufrmemissaonfe, ufrmsaenfce,
-  StrUtils, ACBrDFe.Conversao, ACBrNFe.Conversao, ACBrNFeWebServices, ACBrUtil.Base;
+  StrUtils, ACBrDFe.Conversao, ACBrNFe.Conversao, ACBrNFeWebServices, ACBrUtil.Base, ulog;
 
 {$R *.lfm}
 
@@ -301,11 +303,13 @@ const
   // cStat 107: serviço em operação
   CSTAT_SERVICO_EM_OPERACAO = 107;
   MSG_ERRO_STATUS = 'Falha na comunicação com a SEFAZ:'#10'%s';
+  ORIGEM_LOG = 'frmMain';
 
 { TfrmMain }
 
 procedure TfrmMain.FormCreate(Sender: TObject);
 begin
+  LogVerboso(ORIGEM_LOG, 'Inicializando o formulário principal');
   CarregarConfiguracoes;
   InicializarBanco;
   dlgSelDir.InitialDir:= ACBrNFe1.Configuracoes.Arquivos.GetPathNFe(Now);
@@ -316,8 +320,12 @@ end;
 
 procedure TfrmMain.btnConfigClic(Sender: TObject);
 begin
+  LogVerboso(ORIGEM_LOG, 'Abrindo configurações');
   if TfrmConfig.Executar(ArquivoIni) then
+  begin
+    LogVerboso(ORIGEM_LOG, 'Configurações salvas; recarregando');
     CarregarConfiguracoes;
+  end;
   pnlMenu.Visible := False;
 end;
 
@@ -330,10 +338,14 @@ procedure TfrmMain.btnImportarXMLClick(Sender: TObject);
 begin
   if not dlgSelDir.Execute then
     Exit;
+  LogVerboso(ORIGEM_LOG, 'Importação de XML solicitada: ' + dlgSelDir.FileName);
   try
     ProcessadorNFe.Importar(dlgSelDir.FileName);
   except on E:Exception do
-    MessageDlg(E.Message,mtError,[mbOK],0);
+    begin
+      LogExcecao(E, ORIGEM_LOG);
+      MessageDlg(E.Message,mtError,[mbOK],0);
+    end;
   end;
   // mesmo com erro, parte das notas pode ter sido gravada
   AjustarPeriodoFiltro;
@@ -343,6 +355,7 @@ end;
 procedure TfrmMain.btnEmissaoClick(Sender: TObject);
 begin
   pnlMenu.Visible := False;
+  LogVerboso(ORIGEM_LOG, 'Abrindo emissão de NF-e/NFC-e');
   TfrmEmissaoNFe.Exibir(ArquivoIni);
 end;
 
@@ -351,12 +364,17 @@ var
   Pasta: string;
 begin
   pnlMenu.Visible := False;
+  LogVerboso(ORIGEM_LOG, 'Abrindo SAE NFC-e');
   if not TfrmSAENFCe.Exibir(ACBrNFe1, Pasta) then
     Exit;
+  LogVerboso(ORIGEM_LOG, 'Importando XMLs baixados do SAE NFC-e: ' + Pasta);
   try
     ProcessadorNFe.Importar(Pasta);
   except on E:Exception do
-    MessageDlg(E.Message,mtError,[mbOK],0);
+    begin
+      LogExcecao(E, ORIGEM_LOG);
+      MessageDlg(E.Message,mtError,[mbOK],0);
+    end;
   end;
   AjustarPeriodoFiltro;
 end;
@@ -366,6 +384,7 @@ var
   Tipo: TMsgDlgType;
 begin
   pnlMenu.Visible := False;
+  LogVerboso(ORIGEM_LOG, 'Consultando status do serviço na SEFAZ');
   Screen.Cursor := crHourGlass;
   try
     try
@@ -376,10 +395,14 @@ begin
   except
     on E: Exception do
     begin
+      LogExcecao(E, ORIGEM_LOG);
       MessageDlg(Format(MSG_ERRO_STATUS, [E.Message]), mtError, [mbOK], 0);
       Exit;
     end;
   end;
+  LogInfo(ORIGEM_LOG, Format('Status do serviço SEFAZ: %d - %s',
+    [ACBrNFe1.WebServices.StatusServico.cStat, ACBrNFe1.WebServices.StatusServico.xMotivo]));
+  LogDebug(ORIGEM_LOG, 'Retorno do status do serviço:' + LineEnding + RetornoStatusServico);
   if ACBrNFe1.WebServices.StatusServico.cStat = CSTAT_SERVICO_EM_OPERACAO then
     Tipo := mtInformation
   else
@@ -422,8 +445,35 @@ begin
   end;
 end;
 
+procedure TfrmMain.ACBrNFe1GerarLog(const ALogLine: String; var Tratado: Boolean);
+begin
+  // Tratado deve continuar False: com True o ACBr deixa de levantar as exceções (GerarException)
+  LogDebug('ACBrNFe', ALogLine);
+end;
+
+function TfrmMain.ResumoConfiguracoes: string;
+begin
+  // senhas e CSC ficam de fora do log
+  Result := 'Configurações:' + LineEnding +
+    'INI: ' + ArquivoIni + LineEnding +
+    'Modelo: ' + ModeloDFToPrefixo(ACBrNFe1.Configuracoes.Geral.ModeloDF) + LineEnding +
+    'UF: ' + ACBrNFe1.Configuracoes.WebServices.UF + LineEnding +
+    'Ambiente: ' + IfThen(ACBrNFe1.Configuracoes.WebServices.Ambiente = taProducao, 'Produção', 'Homologação') +
+    LineEnding +
+    Format('Bibliotecas SSL: Crypt=%d Http=%d XmlSign=%d SSLType=%d', [Ord(ACBrNFe1.Configuracoes.Geral.SSLCryptLib),
+      Ord(ACBrNFe1.Configuracoes.Geral.SSLHttpLib), Ord(ACBrNFe1.Configuracoes.Geral.SSLXmlSignLib),
+      Ord(ACBrNFe1.Configuracoes.WebServices.SSLType)]) + LineEnding +
+    'Certificado (arquivo): ' + ACBrNFe1.Configuracoes.Certificados.ArquivoPFX + LineEnding +
+    'Certificado (número de série): ' + ACBrNFe1.Configuracoes.Certificados.NumeroSerie + LineEnding +
+    'Schemas: ' + ACBrNFe1.Configuracoes.Arquivos.PathSchemas + LineEnding +
+    'Arquivos do ACBr: ' + ACBrNFe1.Configuracoes.Arquivos.PathSalvar + LineEnding +
+    'NFe: ' + ACBrNFe1.Configuracoes.Arquivos.PathNFe + LineEnding +
+    'DANFE: ' + ACBrNFe1.DANFE.ClassName;
+end;
+
 procedure TfrmMain.btnFiltrarClick(Sender: TObject);
 begin
+  LogDebug(ORIGEM_LOG, 'Filtrando notas de ' + DateToStr(dtpInicial.Date) + ' a ' + DateToStr(dtpFinal.Date));
   dmdNFe.FiltrarNFeCab(dtpInicial.Date, dtpFinal.Date);
 end;
 
@@ -463,6 +513,7 @@ begin
       mtWarning,[mbOk],0);
     Exit;
   end;
+  LogDebug(ORIGEM_LOG, 'Busca por ' + CampoNome + ': ' + edtBuscaChave.Text);
   if not dmdNFe.qryNFeCab.Locate(CampoNome,edtBuscaChave.Text,[loPartialKey,loCaseInsensitive]) then
     MessageDlg('Nenhum registro encontrado com esses critérios',
       mtWarning,[mbOk],0);
@@ -485,6 +536,7 @@ end;
 procedure TfrmMain.btnRelatoriosClick(Sender: TObject);
 begin
   pnlMenu.Visible := False;
+  LogVerboso(ORIGEM_LOG, 'Abrindo relatórios');
   TfrmRelatorios.Exibir;
 end;
 
@@ -680,6 +732,7 @@ begin
   try
     if not FileExists(ArqIni) then
       CriarArquivoIni(Ini);
+    DefinirModoLog(LerModoLogIni(Ini));
     ACBrNFe1.Configuracoes.LerIni(Ini);
     LerConfigPosPrinter(Ini);
     SelecionarDANFE(Ini.ReadString(SECAO_DANFE, 'Componente', DANFE_RL));
@@ -687,12 +740,17 @@ begin
     Ini.Free;
   end;
   CriarPastasNFe;
+  LogVerboso(ORIGEM_LOG, 'Configurações carregadas de ' + ArqIni);
+  LogDebug(ORIGEM_LOG, ResumoConfiguracoes);
 end;
 
 procedure TfrmMain.InicializarBanco;
 begin
+  LogVerboso(ORIGEM_LOG, 'Conectando ao banco de dados: ' + ZConnection1.Database);
+  LogDebug(ORIGEM_LOG, 'Protocolo do banco: ' + ZConnection1.Protocol);
   ZConnection1.Connect;
   dmdNFe.CriarTabelas;
+  LogVerboso(ORIGEM_LOG, 'Banco de dados pronto');
 end;
 
 procedure TfrmMain.ImprimirDANFE(const Chave: string);
@@ -702,6 +760,7 @@ var
   Tipo: TTipoDANFE;
   DANFEConfigurada: TACBrDFeDANFeReport;
 begin
+  LogVerboso(ORIGEM_LOG, 'Impressão da DANFE da NFe ' + Chave);
   // XML importado sem nfeProc (somente assinado) sairia como "não enviada para SEFAZ"
   Screen.Cursor := crHourGlass;
   try
@@ -712,7 +771,10 @@ begin
     end;
   except
     on E: Exception do
+    begin
+      LogExcecao(E, ORIGEM_LOG);
       MessageDlg(Format(MSG_ERRO_CONSULTA, [Chave, E.Message]), mtWarning, [mbOK], 0);
+    end;
   end;
 
   XML := dmdNFe.ObterXMLNFe(Chave);
@@ -728,6 +790,7 @@ begin
     DANFEConfigurada := ACBrNFe1.DANFE;
     try
       ACBrNFe1.DANFE := ComponenteDANFE(Tipo, Modelo);
+      LogDebug(ORIGEM_LOG, Format('DANFE modelo %d com %s', [Modelo, ACBrNFe1.DANFE.ClassName]));
       ACBrNFe1.NotasFiscais.Imprimir;
     finally
       ACBrNFe1.DANFE := DANFEConfigurada;

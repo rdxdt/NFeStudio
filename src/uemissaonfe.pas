@@ -65,9 +65,10 @@ implementation
 
 uses
   StrUtils, Math, ACBrUtil.Strings, ACBrUtil.Base, ACBrUtil.Math, ACBrDFeUtil,
-  pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrNFeNotasFiscais, ACBrDFe.RTC.Classes;
+  pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrNFeNotasFiscais, ACBrDFe.RTC.Classes, ulog;
 
 const
+  ORIGEM_LOG = 'EmissaoNFe';
   // mesmas seção/chaves gravadas pelo frmConfig
   SECAO_EMITENTE = 'Emitente';
   VERSAO_PROCESSO = 'NFeStudio';
@@ -537,8 +538,10 @@ end;
 procedure TEmissaoNFe.CarregarXML(const Arquivo: string);
 begin
   VerificarACBrNFe;
+  LogVerboso(ORIGEM_LOG, 'Abrindo XML ' + Arquivo);
   FACBrNFe.NotasFiscais.Clear;
   FACBrNFe.NotasFiscais.LoadFromFile(Arquivo);
+  LogDebug(ORIGEM_LOG, Format('%d NFe(s) no arquivo', [FACBrNFe.NotasFiscais.Count]));
   if FACBrNFe.NotasFiscais.Count = 0 then
     raise Exception.CreateFmt(MSG_XML_SEM_NFE, [Arquivo]);
   // um lote (enviNFe) é editado nota a nota: mantém somente a primeira
@@ -550,6 +553,7 @@ procedure TEmissaoNFe.SalvarXML(const Arquivo: string);
 begin
   if NFe = nil then
     Exit;
+  LogVerboso(ORIGEM_LOG, 'Salvando XML de rascunho em ' + Arquivo);
   // XML de rascunho: gerado sem assinatura, pode ser salvo mesmo com pendências de validação
   FACBrNFe.NotasFiscais[0].GerarXML;
   if not FACBrNFe.NotasFiscais[0].GravarXML(Arquivo) then
@@ -787,6 +791,11 @@ begin
   ValidarPagamentos(Erros);
   ValidarRegrasACBr(Erros);
   Result := Erros.Count = 0;
+  LogVerboso(ORIGEM_LOG, Format('Validação da nota: %d erro(s), %d aviso(s)', [Erros.Count, Avisos.Count]));
+  if Erros.Count > 0 then
+    LogDebug(ORIGEM_LOG, 'Erros de validação:' + LineEnding + TrimRight(Erros.Text));
+  if Avisos.Count > 0 then
+    LogDebug(ORIGEM_LOG, 'Avisos de validação:' + LineEnding + TrimRight(Avisos.Text));
 end;
 
 procedure TEmissaoNFe.PrepararEnvio;
@@ -808,8 +817,12 @@ var
 begin
   VerificarACBrNFe;
   Nota := FACBrNFe.NotasFiscais[0];
+  LogVerboso(ORIGEM_LOG, Format('Emissão da nota modelo %d série %d número %d',
+    [Nota.NFe.Ide.modelo, Nota.NFe.Ide.serie, Nota.NFe.Ide.nNF]));
   Nota.GerarXML;
+  LogDebug(ORIGEM_LOG, 'XML gerado, chave ' + OnlyNumber(Nota.NFe.infNFe.ID) + '; assinando e validando');
   PrepararEnvio;
+  LogVerboso(ORIGEM_LOG, 'Enviando a nota à SEFAZ');
   EnviarSEFAZ;
   Result.cStat := Nota.NFe.procNFe.cStat;
   Result.xMotivo := Nota.NFe.procNFe.xMotivo;
@@ -822,6 +835,10 @@ begin
   Result.Protocolo := Nota.NFe.procNFe.nProt;
   // 100: autorizada; 150: autorizada fora do prazo
   Result.Autorizada := Result.cStat in [100, 150];
+  if Result.Autorizada then
+    LogInfo(ORIGEM_LOG, Format('Nota %s autorizada, protocolo %s', [Result.Chave, Result.Protocolo]))
+  else
+    LogAviso(ORIGEM_LOG, Format('Nota %s não autorizada: %d - %s', [Result.Chave, Result.cStat, Result.xMotivo]));
 end;
 
 end.

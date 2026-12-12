@@ -11,7 +11,7 @@ uses
   athreads,
   {$ENDIF}
   Interfaces, // this includes the LCL widgetset
-  Forms, zcomponent, ufrmmain, datetimectrls, udmdnfe, ufrmconfig, uprocessadornfe, ufrmaguarde,
+  Forms, zcomponent, ulog, ufrmmain, datetimectrls, udmdnfe, ufrmconfig, uprocessadornfe, ufrmaguarde,
   ufrmnfedetalhes, ufrmimprimirdanfe, ureltotalsintetico, ufrmrelatorios,
   uemissaonfe, ufrmemissaonfe, usaenfce, ufrmsaenfce
   { you can add units after this };

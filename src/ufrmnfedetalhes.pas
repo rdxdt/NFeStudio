@@ -1259,7 +1259,7 @@ var
 implementation
 
 uses
-  Dialogs, udmdnfe;
+  Dialogs, udmdnfe, ulog;
 
 {$R *.lfm}
 
@@ -1308,7 +1308,10 @@ begin
     FOnImprimirDANFE(dmdNFe.qryNFeCab.FieldByName('CHNFE').AsString);
   except
     on E: Exception do
+    begin
+      LogExcecao(E, 'frmNFeDetalhes', 'Impressão da DANFE');
       MessageDlg(E.Message, mtError, [mbOK], 0);
+    end;
   end;
 end;
 

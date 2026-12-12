@@ -139,6 +139,14 @@ um mock.
 
 Constantes `MODELO_NFE` (55) e `MODELO_NFCE` (65).
 
+### Log
+
+Usa a [ulog](ulog.md) com a origem `EmissaoNFe`: `VERBOSO` ao abrir e salvar XML, no resultado da validação
+(quantidade de erros e avisos) e nas etapas de `Emitir` (modelo/série/número e envio); `DEBUG` com a lista
+de erros e avisos, a quantidade de notas do XML aberto e a chave gerada; `INFO` com a nota autorizada e o
+protocolo; `AVISO` com a nota não autorizada (`cStat` - `xMotivo`). As exceções de `Emitir` seguem para o
+chamador.
+
 ## Testes
 
 `tests/tstemissaonfe.pas` (projeto `tests/nfestudiotests.lpi`). Usa um `TACBrNFe` configurado em homologação/SP,

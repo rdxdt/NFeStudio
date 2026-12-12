@@ -79,6 +79,11 @@ Substitui o conteúdo de `Chaves` pelas chaves marcadas no grid, na ordem do gri
 
 `btnFechar` (`Cancel = True`, `ModalResult = mrCancel`) fecha o form, assim como a tecla Esc.
 
+### Log
+
+Exceções da listagem e do download são registradas com `LogExcecao` (origem `frmSAENFCe`, ver
+[ulog](ulog.md)) antes de exibir o `MessageDlg`.
+
 ## Testes
 
 `tests/tstfrmsaenfce.pas` (projeto `tests/nfestudiotests.lpi`). Usa um banco SQLite temporário, com uma nota

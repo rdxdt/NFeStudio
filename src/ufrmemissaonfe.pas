@@ -448,6 +448,7 @@ type
     ACBrNFe1: TACBrNFe;
     procedure edtDestCNPJCPFExit(Sender: TObject);
     procedure FormCreate(Sender: TObject);
+    procedure ACBrNFe1GerarLog(const ALogLine: String; var Tratado: Boolean);
     procedure tbtNovoClick(Sender: TObject);
     procedure tbtAbrirClick(Sender: TObject);
     procedure tbtSalvarClick(Sender: TObject);
@@ -533,7 +534,7 @@ implementation
 
 uses
   Math, DateUtils, ACBrUtil.Strings, ACBrUtil.Base, ACBrDFeUtil, pcnConversao,
-  pcnConversaoNFe, ACBrDFe.Conversao, ACBrUtil.FilesIO, synacode;
+  pcnConversaoNFe, ACBrDFe.Conversao, ACBrUtil.FilesIO, synacode, ulog;
 
 {$R *.lfm}
 
@@ -570,6 +571,7 @@ const
   REF_ECF = 4;
 
   MSG_NOVA_NOTA = 'Descartar a nota atual e iniciar uma nova?';
+  ORIGEM_LOG = 'frmEmissaoNFe';
   MSG_EXCLUIR_ITEM = 'Excluir o item %d?';
   MSG_XML_SALVO = 'XML salvo em %s';
   MSG_SEM_PENDENCIAS = 'Nenhuma pendência encontrada.';
@@ -740,6 +742,12 @@ begin
   pgcItem.ActivePage := tabItemProduto;
 end;
 
+procedure TfrmEmissaoNFe.ACBrNFe1GerarLog(const ALogLine: String; var Tratado: Boolean);
+begin
+  // Tratado deve continuar False: com True o ACBr deixa de levantar as exceções (GerarException)
+  LogDebug('ACBrNFe', ALogLine);
+end;
+
 procedure TfrmEmissaoNFe.edtDestCNPJCPFExit(Sender: TObject);
 begin
   if Length(edtDestCNPJCPF.Text) = 0 then
@@ -782,6 +790,7 @@ end;
 
 procedure TfrmEmissaoNFe.Iniciar(Ini: TCustomIniFile);
 begin
+  LogVerboso(ORIGEM_LOG, 'Iniciando emissão com as configurações de ' + Ini.FileName);
   // mesmas configurações do ACBrNFe do frmMain (certificado, ambiente, UF, paths)
   ACBrNFe1.Configuracoes.LerIni(Ini);
   LerConfigConsultaCNPJ(Ini);

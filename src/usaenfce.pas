@@ -49,7 +49,7 @@ const
 implementation
 
 uses
-  StrUtils;
+  StrUtils, ulog;
 
 const
   TAMANHO_CHAVE = 44;
@@ -68,6 +68,7 @@ const
   MSG_SEM_AVANCO = 'A listagem retornou incompleta sem avançar a data da última NFC-e (%s); ' +
     'consulta interrompida';
   MSG_ERRO_DOWNLOAD = '%s: %s';
+  ORIGEM_LOG = 'SAENFCe';
 
 function IncluirNamespace(const XML: string): string;
 var
@@ -172,6 +173,7 @@ begin
   if DataFinal - DataInicial > SAE_DIAS_MAXIMO then
     raise Exception.CreateFmt(MSG_PERIODO_EXCEDIDO, [SAE_DIAS_MAXIMO]);
 
+  LogVerboso(ORIGEM_LOG, 'Listagem de chaves de ' + DateTimeToStr(DataInicial) + ' a ' + DateTimeToStr(DataFinal));
   // a nova consulta parte do minuto da última NFC-e e repete as chaves desse minuto
   Lista := TStringList.Create;
   try
@@ -180,6 +182,8 @@ begin
     Inicio := DataInicial;
     repeat
       Retorno := ConsultarListagem(Inicio, DataFinal);
+      LogDebug(ORIGEM_LOG, Format('Consulta a partir de %s: cStat %d, %d chave(s), incompleta: %s',
+        [DateTimeToStr(Inicio), Retorno.cStat, Retorno.chNFCe.Count, BoolToStr(Retorno.ListaIncompleta, True)]));
       Lista.AddStrings(Retorno.chNFCe);
       // cStat 101: lista cortada no limite de chaves por consulta
       if not Retorno.ListaIncompleta then
@@ -190,6 +194,7 @@ begin
     until False;
     Chaves.Assign(Lista);
     Result := Lista.Count;
+    LogInfo(ORIGEM_LOG, Format('Listagem concluída: %d chave(s)', [Result]));
   finally
     Lista.Free;
   end;
@@ -227,6 +232,7 @@ var
 begin
   ValidarConfiguracao;
   ValidarChave(Chave);
+  LogDebug(ORIGEM_LOG, 'Download da NFC-e ' + Chave);
   Retorno := ConsultarDownload(Chave);
   if Retorno.nfeProc.XML = '' then
     raise Exception.CreateFmt(MSG_SEM_XML, [Chave, Retorno.cStat, Retorno.xMotivo]);
@@ -239,6 +245,7 @@ begin
   for I := 0 to Retorno.procEventoNFe.Count - 1 do
     GravarArquivo(Caminho + NomeArquivoEvento(Chave, Retorno.procEventoNFe[I].Id, I),
       Retorno.procEventoNFe[I].XML);
+  LogDebug(ORIGEM_LOG, Format('XML gravado em %s com %d evento(s)', [Result, Retorno.procEventoNFe.Count]));
 end;
 
 function TSAENFCe.Baixar(Chaves: TStrings; const Pasta: string): integer;
@@ -249,6 +256,7 @@ begin
   ValidarConfiguracao;
   FLog.Clear;
   Result := 0;
+  LogVerboso(ORIGEM_LOG, Format('Download de %d NFC-e(s) para %s', [Chaves.Count, Pasta]));
   for I := 0 to Chaves.Count - 1 do
   begin
     if Assigned(FOnProgresso) then
@@ -258,9 +266,13 @@ begin
       Inc(Result);
     except
       on E: Exception do
+      begin
+        LogExcecao(E, ORIGEM_LOG, 'Download da NFC-e ' + Chaves[I]);
         FLog.Add(Format(MSG_ERRO_DOWNLOAD, [Chaves[I], E.Message]));
+      end;
     end;
   end;
+  LogInfo(ORIGEM_LOG, Format('Download concluído: %d de %d NFC-e(s)', [Result, Chaves.Count]));
 end;
 
 end.

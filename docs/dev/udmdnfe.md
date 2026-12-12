@@ -199,6 +199,14 @@ Exceções do banco são propagadas ao chamador.
 
 O `ON DELETE CASCADE` das chaves estrangeiras só tem efeito com `PRAGMA foreign_keys = ON` na conexão.
 
+### monSQL
+
+`TZSQLMonitor` sempre ativo (`Active = True`, `MaxTraceCount = 0`). `monSQLTrace` grava cada evento do Zeos
+(conexão, prepare, execução, fetch) no log de debug da [ulog](ulog.md), com origem `SQL`, a categoria, o
+comando e o erro ou as linhas afetadas, somente no modo debug. `LogTrace := False` impede que os eventos se
+acumulem na lista do monitor. `Event.AsString` não é usado porque repete a data/hora formatada com o mês no
+lugar dos minutos. `CriarTabelas` registra `VERBOSO` com a origem `dmdNFe`.
+
 ## Modelo de dados
 
 A chave de todas as tabelas é `CHNFE` (chave de acesso com 44 dígitos, `infNFe.ID` sem o prefixo `NFe`).

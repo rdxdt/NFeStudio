@@ -133,6 +133,16 @@ O ACBr carrega a libxml2 pelo nome `libxml2.so` no Linux. Esse link é instalado
 desenvolvimento (`libxml2-dev`); sem ele, a leitura falha com "Não foi possível carregar a biblioteca
 LibXml2" e todos os arquivos são registrados como ignorados.
 
+### Log
+
+Usa a [ulog](ulog.md) com a origem `ProcessadorNFe`:
+
+- `VERBOSO`: início da importação e da consulta de protocolo.
+- `INFO`: fim da importação (NFe gravadas e ocorrências) e protocolo atualizado.
+- `AVISO`: arquivos sem NFe, NFe sem chave e nota sem protocolo após a consulta (`cStat` - `xMotivo`).
+- `ERRO`: falhas de leitura e gravação (`LogExcecao` com o arquivo e a chave), que continuam também no `Log`.
+- `DEBUG`: total de arquivos, cada arquivo lido, cada NFe gravada e o rollback de uma gravação com erro.
+
 ## Testes
 
 `tests/tstprocessadornfe.pas` (projeto `tests/nfestudiotests.lpi`, executável em `bin/linux64/tests`).

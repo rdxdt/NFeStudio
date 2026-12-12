@@ -18,6 +18,8 @@ type
     procedure Salvar(Ini: TCustomIniFile);
     procedure CarregarConsulta(Ini: TCustomIniFile);
     procedure SalvarConsulta(Ini: TCustomIniFile);
+    procedure CarregarModoLog(Ini: TCustomIniFile);
+    procedure SalvarModoLog(Ini: TCustomIniFile);
   end;
 
   { TTesteFrmConfig }
@@ -39,12 +41,13 @@ type
     procedure TestConsultaCNPJSenhaComChave;
     procedure TestSSLXmlSignLibItens;
     procedure TestSSLCryptLibItens;
+    procedure TestLogCarregarESalvar;
   end;
 
 implementation
 
 uses
-  Forms, synacode, ACBrUtil.FilesIO, ACBrDFeSSL;
+  Forms, synacode, ACBrUtil.FilesIO, ACBrDFeSSL, ulog;
 
 const
   SECAO = 'Emitente';
@@ -70,6 +73,16 @@ end;
 procedure TfrmConfigTeste.SalvarConsulta(Ini: TCustomIniFile);
 begin
   SalvarConsultaCNPJ(Ini);
+end;
+
+procedure TfrmConfigTeste.CarregarModoLog(Ini: TCustomIniFile);
+begin
+  CarregarLog(Ini);
+end;
+
+procedure TfrmConfigTeste.SalvarModoLog(Ini: TCustomIniFile);
+begin
+  SalvarLog(Ini);
 end;
 
 { TTesteFrmConfig }
@@ -236,6 +249,25 @@ begin
   {$ELSE}
   AssertEquals('sem CNGCrypt', Ord(cryCNGCrypt), FForm.cbxSSLCryptLib.Items.Count);
   {$ENDIF}
+end;
+
+procedure TTesteFrmConfig.TestLogCarregarESalvar;
+begin
+  FForm.CarregarModoLog(FIni);
+  AssertEquals('padrão normal', Ord(mlNormal), FForm.cbxModoLog.ItemIndex);
+  AssertEquals('pasta exibida', PastaLogs, FForm.edtPastaLog.Text);
+  AssertEquals('um item por modo', Ord(High(TModoLog)) + 1, FForm.cbxModoLog.Items.Count);
+
+  FForm.cbxModoLog.ItemIndex := Ord(mlDebug);
+  FForm.SalvarModoLog(FIni);
+  AssertEquals('gravado', Ord(mlDebug), FIni.ReadInteger(LOG_SECAO_INI, LOG_CHAVE_MODO, -1));
+  FForm.cbxModoLog.ItemIndex := 0;
+  FForm.CarregarModoLog(FIni);
+  AssertEquals('lido', Ord(mlDebug), FForm.cbxModoLog.ItemIndex);
+
+  FForm.cbxModoLog.ItemIndex := -1;
+  FForm.SalvarModoLog(FIni);
+  AssertEquals('sem seleção grava normal', Ord(mlNormal), FIni.ReadInteger(LOG_SECAO_INI, LOG_CHAVE_MODO, -1));
 end;
 
 initialization

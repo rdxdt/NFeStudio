@@ -90,6 +90,11 @@ aparecem em algum grupo. Códigos de enumerados (ex.: `IDE_TPNF`, `ICMS_CST`) s�
 
 Memos usam `mmo` (ex.: `mmoInfadicInfcpl`).
 
+### Log
+
+Uma exceção na impressão da DANFE é registrada com `LogExcecao` (origem `frmNFeDetalhes`, ver
+[ulog](ulog.md)) antes de exibir o `MessageDlg`.
+
 ## Testes
 
 `tests/tstfrmnfedetalhes.pas`: importa o XML de exemplo em um banco temporário, cria o form (sem exibir) e

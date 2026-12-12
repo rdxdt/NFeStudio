@@ -131,6 +131,13 @@ exportação, compra, cana, responsável técnico, veículos novos, medicamentos
 DIFAL (ICMSUFDest), ISSQN, PIS-ST/COFINS-ST, Imposto Seletivo e os grupos de diferimento/redução/crédito presumido do
 IBS/CBS. A correção de nota autorizada por Carta de Correção (CC-e) é um evento e não faz parte deste form.
 
+### Log
+
+`Iniciar` registra `VERBOSO` (origem `frmEmissaoNFe`) com o INI usado. `ACBrNFe1GerarLog` (`OnGerarLog` do
+`ACBrNFe1`, ligado no `.lfm`) repassa as mensagens do ACBr ao log de debug, sem alterar `Tratado`. As exceções
+da emissão não são tratadas no form e chegam ao handler global da [ulog](ulog.md); a de conversão em
+`DataDoTexto` só aparece no log de debug, como exceção levantada.
+
 ## Testes
 
 `tests/tstfrmemissaonfe.pas` (projeto `tests/nfestudiotests.lpi`). Cria o form com um INI em memória e cobre: funções

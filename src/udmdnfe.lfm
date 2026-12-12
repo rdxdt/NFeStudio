@@ -10111,4 +10111,11 @@ object dmdNFe: TdmdNFe
     Left = 272
     Top = 88
   end
+  object monSQL: TZSQLMonitor
+    Active = True
+    MaxTraceCount = 0
+    OnTrace = monSQLTrace
+    Left = 400
+    Top = 300
+  end
 end
