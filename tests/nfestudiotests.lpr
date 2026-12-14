@@ -10,7 +10,7 @@ uses
   Interfaces, Classes, Math, consoletestrunner, tstprocessadornfe, tstdmdnfe,
   tstfrmnfedetalhes, tstfrmimprimirdanfe, tstreltotalsintetico,
   tstfrmrelatorios, tstfrmconfig, tstemissaonfe, tstfrmemissaonfe,
-  tstsaenfce, tstfrmsaenfce, tstlog;
+  tstsaenfce, tstfrmsaenfce, tstlog, tstfrmmain;
 
 type
 

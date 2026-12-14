@@ -7,11 +7,27 @@ e o `TACBrPosPrinter`.
 
 ### Inicialização (`FormCreate`)
 
-1. `CarregarConfiguracoes` — carrega o arquivo INI (criando-o na primeira execução), aplica o modo de log de
+1. `CarregarProviderPadraoOpenSSL` — carrega o provider `default` do OpenSSL 3 (ver [OpenSSL 3](#openssl-3)).
+2. `CarregarConfiguracoes` — carrega o arquivo INI (criando-o na primeira execução), aplica o modo de log de
    `[Log] Modo` com `DefinirModoLog` (ver [ulog](ulog.md)) e cria as pastas da NFe.
-2. `InicializarBanco` — conecta `ZConnection1` e chama `dmdNFe.CriarTabelas`.
+3. `InicializarBanco` — conecta `ZConnection1` e chama `dmdNFe.CriarTabelas`.
 
 O `dmdNFe` é criado antes do `frmMain` em `nfestudio.lpr`, pois é usado no `FormCreate`.
+
+### OpenSSL 3
+
+```pascal
+class procedure CarregarProviderPadraoOpenSSL;
+```
+
+Workaround para o ACBr: ao iniciar o OpenSSL 3, `OpenSSLExt.InitSSLInterface` carrega só o provider `legacy`
+(cifras de PFX antigos). Carregar um provider explicitamente desativa a carga automática do `default`, e sem ele
+nenhum PFX abre: o ACBr exibe "Provavelmente a senha está errada" com o erro
+`0308010C:digital envelope routines::unsupported`. Só não ocorre se o `openssl.cnf` da máquina ativar o `default`.
+
+É chamado antes de `CarregarConfiguracoes` porque o ACBr já lê o certificado na abertura, ao montar os paths da
+NFe. Vale para todo o processo, inclusive os `TACBrNFe` dos outros forms, e não tem efeito no OpenSSL 1.x. É um
+método de classe para os testes o chamarem sem criar o form.
 
 ### Listagem de notas (`DBGrid1`)
 
@@ -204,3 +220,10 @@ Usa a unit [ulog](ulog.md) com a origem `frmMain`:
 - `ERRO`: exceções tratadas nos botões (`LogExcecao`) antes de exibir o `MessageDlg`.
 - `ACBrNFe1GerarLog` (`OnGerarLog` do `ACBrNFe1`, ligado no `.lfm`) repassa as mensagens do ACBr ao log de
   debug. `Tratado` não é alterado: com `True` o `GerarException` do ACBr deixaria de levantar a exceção.
+
+## Testes
+
+`tests/tstfrmmain.pas` (projeto `tests/nfestudiotests.lpi`). Não cria o form, pois o `FormCreate` grava o INI do
+usuário e conecta ao banco. Verifica que, após `CarregarProviderPadraoOpenSSL`, o ACBr abre com `cryOpenSSL` o
+`tests/fixtures/certificado-teste-legado.pfx`: certificado autoassinado, com CNPJ fictício, senha `1234` e cifras
+antigas (RC2-40/3DES). Sem OpenSSL instalado, o teste é ignorado.

@@ -272,6 +272,7 @@ type
     function RetornoStatusServico: string;
     function ResumoConfiguracoes: string;
   public
+    class procedure CarregarProviderPadraoOpenSSL;
     procedure ImprimirDANFE(const Chave: string);
 
   end;
@@ -286,7 +287,7 @@ uses
   WinDirs,
   {$ENDIF}
   udmdnfe, ufrmconfig, ufrmnfedetalhes, ufrmrelatorios, ufrmemissaonfe, ufrmsaenfce,
-  StrUtils, ACBrDFe.Conversao, ACBrNFe.Conversao, ACBrNFeWebServices, ACBrUtil.Base, ulog;
+  StrUtils, ACBrDFe.Conversao, ACBrNFe.Conversao, ACBrNFeWebServices, ACBrUtil.Base, OpenSSLExt, ulog;
 
 {$R *.lfm}
 
@@ -310,6 +311,8 @@ const
 procedure TfrmMain.FormCreate(Sender: TObject);
 begin
   LogVerboso(ORIGEM_LOG, 'Inicializando o formulário principal');
+  // antes das configurações: o ACBr já lê o certificado ao montar os paths da NFe
+  CarregarProviderPadraoOpenSSL;
   CarregarConfiguracoes;
   InicializarBanco;
   dlgSelDir.InitialDir:= ACBrNFe1.Configuracoes.Arquivos.GetPathNFe(Now);
@@ -538,6 +541,13 @@ begin
   pnlMenu.Visible := False;
   LogVerboso(ORIGEM_LOG, 'Abrindo relatórios');
   TfrmRelatorios.Exibir;
+end;
+
+class procedure TfrmMain.CarregarProviderPadraoOpenSSL;
+begin
+  // workaround: ao iniciar o OpenSSL 3 o ACBr carrega só o provider legacy, o que desativa a carga automática
+  // do default; sem ele nenhum PFX abre e o ACBr acusa senha errada. Não tem efeito no OpenSSL 1.x
+  OSSL_PROVIDER_load(nil, 'default');
 end;
 
 function TfrmMain.ArquivoIni: string;
