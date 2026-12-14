@@ -559,8 +559,6 @@ type
     qryNFeDetOBSFISCO_XCAMPO: TZRawStringField;
     qryNFeDetOBSFISCO_XTEXTO: TZRawStringField;
     qryNFeDetVITEM: TZDoubleField;
-    qryNFeDetDFEREF_CHAVEACESSO: TZRawStringField;
-    qryNFeDetDFEREF_NITEM: TZInt64Field;
     qryNFePgt: TZQuery;
     qryNFePgtCHNFE: TZRawStringField;
     qryNFePgtSEQ: TZInt64Field;
@@ -599,6 +597,14 @@ type
     qryNFeFatVDESC: TZDoubleField;
     qryNFeFatVLIQ: TZDoubleField;
     dtsNFeCab: TDataSource;
+    qryNFeDetDFeRef: TZQuery;
+    qryNFeDetDFeRefCHNFE: TZRawStringField;
+    qryNFeDetDFeRefNITEM: TZInt64Field;
+    qryNFeDetDFeRefSEQ: TZInt64Field;
+    qryNFeDetDFeRefCHAVEACESSO: TZRawStringField;
+    qryNFeDetDFeRefNITEMREF: TZInt64Field;
+    qryNFeDetDFeRefINDREFPERDA: TZRawStringField;
+    dtsNFeDet: TDataSource;
     qryNFeCabPeriodo: TZQuery;
     qryNFeXML: TZQuery;
     qryTotaisSintetico: TZQuery;
@@ -616,6 +622,8 @@ type
     cmdDelNFeVol: TZQuery;
     cmdInsNFePgt: TZQuery;
     cmdDelNFePgt: TZQuery;
+    cmdInsNFeDetDFeRef: TZQuery;
+    cmdDelNFeDetDFeRef: TZQuery;
     monSQL: TZSQLMonitor;
     procedure CampoCNPJCPFGetText(Sender: TField; var AText: string; DisplayText: boolean);
     procedure CampoCEPGetText(Sender: TField; var AText: string; DisplayText: boolean);

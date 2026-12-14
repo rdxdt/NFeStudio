@@ -32,6 +32,7 @@ pacotes de DANFE (e utilizável no projeto de testes). Sem `OnImprimirDANFE` o b
 |---------------------|---------------------|--------------------------------------------------|
 | `dmdNFe.dtsNFeCab`  | `qryNFeCab`         | Todos os campos do cabeçalho                     |
 | `dtsNFeDet`         | `dmdNFe.qryNFeDet`  | Grade de itens e detalhes do item selecionado    |
+| `dtsNFeDetDFeRef`   | `dmdNFe.qryNFeDetDFeRef` | Grade de DF-e referenciados do item (`grdItemDFeRef`) |
 | `dtsNFeFat`         | `dmdNFe.qryNFeFat`  | Fatura                                           |
 | `dtsNFeDup`         | `dmdNFe.qryNFeDup`  | Grade de duplicatas                              |
 | `dtsNFeVol`         | `dmdNFe.qryNFeVol`  | Grade de volumes                                 |
@@ -39,7 +40,8 @@ pacotes de DANFE (e utilizável no projeto de testes). Sem `OnImprimirDANFE` o b
 
 As queries de detalhe são mestre-detalhe de `dtsNFeCab` (parâmetro `:CHNFE`). `FormCreate` abre as que
 estiverem fechadas e `FormDestroy` fecha somente as que ele abriu: abertas, seriam reabertas a cada
-movimentação do grid principal.
+movimentação do grid principal. `qryNFeDetDFeRef` é detalhe de `qryNFeDet` (via `dmdNFe.dtsNFeDet`) e é
+aberta logo depois dela, acompanhando o item selecionado em `grdItens`.
 
 ### Organização
 
@@ -66,7 +68,7 @@ Abas do item (`pgcItem`), separadas de `grdItens` por `splItens`:
 
 | Aba                    | Grupos                                                                            |
 |------------------------|-----------------------------------------------------------------------------------|
-| Produto                | Produto, Comercial/Tributável, Valores, Observações, Informações Adicionais (`TDBMemo`) |
+| Produto                | Produto, Comercial/Tributável, Valores, Observações, DF-e Referenciados (`grdItemDFeRef`), Informações Adicionais (`TDBMemo`) |
 | ICMS                   | ICMS, ICMS ST, FCP, ICMS Monofásico, ICMS UF Destino                              |
 | IPI / II               | IPI, Imposto de Importação                                                        |
 | PIS / COFINS           | PIS, PIS ST, COFINS, COFINS ST                                                    |
@@ -98,6 +100,7 @@ Uma exceção na impressão da DANFE é registrada com `LogExcecao` (origem `frm
 ## Testes
 
 `tests/tstfrmnfedetalhes.pas`: importa o XML de exemplo em um banco temporário, cria o form (sem exibir) e
-verifica o carregamento do `.lfm`, os valores exibidos de cabeçalho, item, fatura e memo, que o form fecha
+verifica o carregamento do `.lfm`, os valores exibidos de cabeçalho, item, fatura e memo, as referências de
+DF-e do item (incluídas direto em `NFE_DET_DFEREF`, já que a fixture não as tem), que o form fecha
 somente as queries de detalhe que abriu e que o botão de impressão envia a chave da nota (desabilitado sem
 `OnImprimirDANFE`). Por criar um form, este teste precisa de um display disponível.

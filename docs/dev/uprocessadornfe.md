@@ -87,8 +87,9 @@ Cada nota é gravada em uma transação própria da conexão do `dmdNFe`:
    substitui a versão gravada; por exemplo, um XML com protocolo de autorização (`nfeProc`)
    atualiza os campos `PROT_*`. A exclusão é feita tabela a tabela porque o `ON DELETE CASCADE` depende
    de `PRAGMA foreign_keys`.
-2. Insere `NFE_CAB`, `NFE_DET` (um registro por item), `NFE_FAT` (somente se houver fatura),
-   `NFE_DUP`, `NFE_VOL` e `NFE_PAG` (`SEQ` = posição na coleção, iniciando em 1).
+2. Insere `NFE_CAB`, `NFE_DET` (um registro por item), `NFE_DET_DFEREF` (um registro por DF-e referenciado
+   do item, em `GravarDFeReferenciados`), `NFE_FAT` (somente se houver fatura), `NFE_DUP`, `NFE_VOL` e
+   `NFE_PAG` (`SEQ` = posição na coleção, iniciando em 1).
 3. Em caso de erro, a transação é desfeita e a nota é registrada em `Log`.
 
 ### Conversão dos valores
@@ -106,6 +107,9 @@ enumerado como se fosse um código real (ex.: `IPI_CST = '00'` em item sem IPI).
 `gCompraGov`, `Avulsa`, `Dest`, `Retirada`, `Entrega`, `retTransp`, `cana`, `guiaTransito`, `procNFe`,
 `veicProd`, `comb`, `IPI`, `II`, `PISST`, `COFINSST`, `ISSQN`, `ICMSUFDest`, `IS`, `IBSCBS`,
 `DFeReferenciado` e o grupo de cartão do pagamento (`tpIntegra`).
+
+`DFeReferenciado` do item é uma lista no ACBr (`TDFeReferenciadoCollection`); cada referência vira um
+registro em `NFE_DET_DFEREF`, com `NITEMREF` e `INDREFPERDA` NULL quando as tags estão ausentes.
 
 #### IS e IBS/CBS no layout atual do ACBr
 
@@ -147,7 +151,8 @@ Usa a [ulog](ulog.md) com a origem `ProcessadorNFe`:
 
 `tests/tstprocessadornfe.pas` (projeto `tests/nfestudiotests.lpi`, executável em `bin/linux64/tests`).
 Os testes usam um banco SQLite temporário, o XML de exemplo em `tests/fixtures` (nfeProc 3.10) e uma NFe 4.00
-do Simples Nacional com IBS/CBS gerada pelo próprio ACBr durante o teste.
+do Simples Nacional com IBS/CBS gerada pelo próprio ACBr durante o teste. O item 1 dessa nota tem duas
+referências de DF-e (uma sem `nItem` e `indRefPerda`), verificadas em `TestDFeReferenciadosDoItem`.
 
 `AtualizarProtocolo` é testado com `TProcessadorNFeMock`, que sobrescreve `ConsultarSEFAZ` e, em vez de acessar
 a SEFAZ, carrega `ArquivoRetorno` (o nfeProc da fixture) como nota atualizada. Com `ArquivoRetorno` vazio, ele

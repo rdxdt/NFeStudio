@@ -370,10 +370,8 @@ type
     lblItemObsfiscoXcampo: TLabel;
     edtItemObsfiscoXtexto: TDBEdit;
     lblItemObsfiscoXtexto: TLabel;
-    edtItemDferefChaveacesso: TDBEdit;
-    lblItemDferefChaveacesso: TLabel;
-    edtItemDferefNitem: TDBEdit;
-    lblItemDferefNitem: TLabel;
+    grpItemDFeRef: TGroupBox;
+    grdItemDFeRef: TDBGrid;
     grpItemInfAdicionais: TGroupBox;
     mmoItemInfadprod: TDBMemo;
     tabItemICMS: TTabSheet;
@@ -1236,6 +1234,7 @@ type
     grpQRCode: TGroupBox;
     mmoSuplQrcode: TDBMemo;
     dtsNFeDet: TDataSource;
+    dtsNFeDetDFeRef: TDataSource;
     dtsNFeFat: TDataSource;
     dtsNFeDup: TDataSource;
     dtsNFeVol: TDataSource;
@@ -1283,6 +1282,8 @@ begin
   FAbertas := TFPList.Create;
   // detalhes ligados a dtsNFeCab: abertos aqui acompanham a nota selecionada em qryNFeCab
   AbrirDetalhe(dmdNFe.qryNFeDet);
+  // ligada a dmdNFe.dtsNFeDet: acompanha o item selecionado em qryNFeDet
+  AbrirDetalhe(dmdNFe.qryNFeDetDFeRef);
   AbrirDetalhe(dmdNFe.qryNFeFat);
   AbrirDetalhe(dmdNFe.qryNFeDup);
   AbrirDetalhe(dmdNFe.qryNFeVol);

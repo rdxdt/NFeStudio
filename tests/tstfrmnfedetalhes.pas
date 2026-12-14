@@ -26,6 +26,7 @@ type
   published
     procedure TestExibeNotaSelecionada;
     procedure TestFechaSomenteDetalhesQueAbriu;
+    procedure TestExibeDFeReferenciadosDoItem;
     procedure TestImprimirSemHandlerDesabilitado;
     procedure TestImprimirEnviaChaveDaNota;
   end;
@@ -115,10 +116,33 @@ begin
   AssertTrue('itens abertos', dmdNFe.qryNFeDet.Active);
   FreeAndNil(frmNFeDetalhes);
   AssertFalse('itens fechados', dmdNFe.qryNFeDet.Active);
+  AssertFalse('DF-e referenciados fechados', dmdNFe.qryNFeDetDFeRef.Active);
   AssertFalse('fatura fechada', dmdNFe.qryNFeFat.Active);
   AssertFalse('volumes fechados', dmdNFe.qryNFeVol.Active);
   AssertFalse('pagamentos fechados', dmdNFe.qryNFePgt.Active);
   AssertTrue('duplicatas continuam abertas', dmdNFe.qryNFeDup.Active);
+end;
+
+procedure TTesteFrmNFeDetalhes.TestExibeDFeReferenciadosDoItem;
+var
+  Q: TZQuery;
+begin
+  // a nota da fixture não referencia DF-e; as referências do item 1 são incluídas direto na tabela
+  Q := TZQuery.Create(nil);
+  try
+    Q.Connection := FConexao;
+    Q.SQL.Text := 'INSERT INTO NFE_DET_DFEREF (CHNFE, NITEM, SEQ, CHAVEACESSO, NITEMREF) VALUES ' +
+      '(''' + CHAVE_PROCNFE + ''', 1, 1, ''' + CHAVE_PROCNFE + ''', 1), ' +
+      '(''' + CHAVE_PROCNFE + ''', 1, 2, ''' + CHAVE_PROCNFE + ''', 2)';
+    Q.ExecSQL;
+  finally
+    Q.Free;
+  end;
+  frmNFeDetalhes := TfrmNFeDetalhes.Create(nil);
+  AssertEquals('referências do item', 2, dmdNFe.qryNFeDetDFeRef.RecordCount);
+  AssertTrue('grid ligado à query', frmNFeDetalhes.grdItemDFeRef.DataSource.DataSet = dmdNFe.qryNFeDetDFeRef);
+  dmdNFe.qryNFeDetDFeRef.Last;
+  AssertEquals('segunda referência', 2, dmdNFe.qryNFeDetDFeRef.FieldByName('NITEMREF').AsInteger);
 end;
 
 procedure TTesteFrmNFeDetalhes.RegistrarImpressao(const Chave: string);
