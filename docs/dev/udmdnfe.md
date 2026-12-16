@@ -13,6 +13,8 @@ Datamodule com as queries de persistência das notas fiscais (banco SQLite via Z
 | `qryTotaisSintetico` | TZQuery     | Totais por dia das notas do filtro (relatório `relTotaisSintetico`) |
 | `dtsTotaisSintetico` | TDataSource | Liga `qryTotaisSintetico` ao relatório       |
 | `qryNFeDet`       | TZQuery        | Itens da nota (`NFE_DET`) — detalhe          |
+| `dtsNFeDet`       | TDataSource    | Liga `qryNFeDet` a `qryNFeDetDFeRef`         |
+| `qryNFeDetDFeRef` | TZQuery        | DF-e referenciados do item (`NFE_DET_DFEREF`) — detalhe de `qryNFeDet` |
 | `qryNFeFat`       | TZQuery        | Fatura (`NFE_FAT`) — detalhe                 |
 | `qryNFeDup`       | TZQuery        | Duplicatas (`NFE_DUP`) — detalhe             |
 | `qryNFeVol`       | TZQuery        | Volumes transportados (`NFE_VOL`) — detalhe  |
@@ -108,6 +110,9 @@ As queries `qryNFeDet`, `qryNFeFat`, `qryNFeDup`, `qryNFeVol` e `qryNFePgt` poss
 `DataSource = dtsNFeCab` e o parâmetro `:CHNFE`. O Zeos preenche o parâmetro com o campo de mesmo
 nome de `qryNFeCab` e reabre o detalhe a cada movimentação do cursor do mestre.
 As queries de detalhe devem ser abertas após `qryNFeCab` e fechadas junto com ela.
+
+`qryNFeDetDFeRef` é detalhe de segundo nível: `DataSource = dtsNFeDet` e os parâmetros `:CHNFE` e `:NITEM`,
+preenchidos com os campos do item corrente de `qryNFeDet`. Deve ser aberta após `qryNFeDet`.
 
 ### Campos persistentes
 
@@ -216,11 +221,18 @@ A chave de todas as tabelas é `CHNFE` (chave de acesso com 44 dígitos, `infNFe
 | `NFE_CAB` | `TNFe` (grupos 1:1 achatados)          | `CHNFE`          | 1             |
 | `NFE_DET` | `TNFe.Det[]` (`Prod` + `Imposto`)      | `CHNFE, NITEM`   | 1:N           |
 | `NFE_FAT` | `TNFe.Cobr.Fat`                        | `CHNFE`          | 1:1           |
+| `NFE_DET_DFEREF` | `TNFe.Det[].DFeReferenciado[]`  | `CHNFE, NITEM, SEQ` | 1:N por item |
 | `NFE_DUP` | `TNFe.Cobr.Dup[]`                      | `CHNFE, SEQ`     | 1:N           |
 | `NFE_VOL` | `TNFe.Transp.Vol[]`                    | `CHNFE, SEQ`     | 1:N           |
 | `NFE_PAG` | `TNFe.pag[]`                           | `CHNFE, SEQ`     | 1:N           |
 
 `SEQ` é a posição do item na coleção do ACBr (iniciando em 1).
+
+`NFE_DET_DFEREF` é filha de `NFE_DET` (chave estrangeira `CHNFE, NITEM`). As colunas são as tags do grupo
+`DFeReferenciado`: `CHAVEACESSO`, `NITEMREF` (tag `nItem`, renomeada para não conflitar com o item da nota)
+e `INDREFPERDA`. Ela substitui as antigas colunas `NFE_DET.DFEREF_CHAVEACESSO` e `DFEREF_NITEM`, que guardavam
+uma única referência; bancos criados antes mantêm essas colunas sem uso, e as referências das notas já
+importadas só são gravadas na nova tabela ao reimportar o XML.
 
 ### Convenções
 
@@ -244,7 +256,8 @@ A chave de todas as tabelas é `CHNFE` (chave de acesso com 44 dígitos, `infNFe
 `Prod`, `veicProd` (`VEIC_`), `comb` (`COMB_`, `CIDE_`, `ENCERRANTE_`), `Imposto.vTotTrib`, `ICMS`, `IPI`, `II`,
 `PIS`, `PISST`, `COFINS`, `COFINSST`, `ISSQN`, `ICMSUFDest`, `ISel` (`IS_`), `IBSCBS` (`IBSCBS_`, `IBSUF_`,
 `IBSMUN_`, `CBS_`, `TRIBREG_`, `IBSCREDPRES_`, `CBSCREDPRES_`, `TRIBCOMPRAGOV_`, `MONO_`, `TRANSFCRED_`,
-`CREDPRESIBSZFM_`), `pDevol`, `vIPIDevol`, `infAdProd`, `obsCont`, `obsFisco`, `vItem` e `DFeReferenciado`.
+`CREDPRESIBSZFM_`), `pDevol`, `vIPIDevol`, `infAdProd`, `obsCont`, `obsFisco` e `vItem`. A lista
+`DFeReferenciado` fica em `NFE_DET_DFEREF`.
 
 ### Coleções não persistidas
 

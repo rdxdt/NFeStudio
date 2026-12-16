@@ -2972,37 +2972,44 @@ object frmNFeDetalhes: TfrmNFeDetalhes
                 MaxLength = 0
                 TabOrder = 3
               end
-              object lblItemDferefChaveacesso: TLabel
-                Alignment = taRightJustify
-                Caption = 'Chave DF-e Referenciado'
-                FocusControl = edtItemDferefChaveacesso
-                Layout = tlCenter
-                ParentColor = False
-              end
-              object edtItemDferefChaveacesso: TDBEdit
-                Width = 300
-                DataField = 'DFEREF_CHAVEACESSO'
-                DataSource = dtsNFeDet
+            end
+            object grpItemDFeRef: TGroupBox
+              Top = 35
+              Height = 150
+              Align = alTop
+              BorderSpacing.Around = 6
+              Caption = 'DF-e Referenciados'
+              TabOrder = 4
+              object grdItemDFeRef: TDBGrid
+                Top = 0
+                Align = alClient
+                AutoFillColumns = True
+                BorderSpacing.Around = 6
+                Color = clWindow
+                Columns = <
+                  item
+                    Title.Caption = 'Chave de Acesso'
+                    Width = 360
+                    FieldName = 'CHAVEACESSO'
+                  end
+                  item
+                    SizePriority = 0
+                    Alignment = taRightJustify
+                    Title.Alignment = taRightJustify
+                    Title.Caption = 'Item'
+                    Width = 80
+                    FieldName = 'NITEMREF'
+                  end
+                  item
+                    SizePriority = 0
+                    Title.Caption = 'Ind. Ref. Perda'
+                    Width = 120
+                    FieldName = 'INDREFPERDA'
+                  end>
+                DataSource = dtsNFeDetDFeRef
+                Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgRowSelect, dgAlwaysShowSelection, dgCancelOnExit]
                 ReadOnly = True
-                Constraints.MinWidth = 300
-                MaxLength = 0
-                TabOrder = 4
-              end
-              object lblItemDferefNitem: TLabel
-                Alignment = taRightJustify
-                Caption = 'Item DF-e Referenciado'
-                FocusControl = edtItemDferefNitem
-                Layout = tlCenter
-                ParentColor = False
-              end
-              object edtItemDferefNitem: TDBEdit
-                Width = 300
-                DataField = 'DFEREF_NITEM'
-                DataSource = dtsNFeDet
-                ReadOnly = True
-                Constraints.MinWidth = 300
-                MaxLength = 0
-                TabOrder = 5
+                TabOrder = 0
               end
             end
             object grpItemInfAdicionais: TGroupBox
@@ -3011,7 +3018,7 @@ object frmNFeDetalhes: TfrmNFeDetalhes
               Height = 130
               BorderSpacing.Around = 6
               Caption = 'Informa'#231#245'es Adicionais do Produto'
-              TabOrder = 4
+              TabOrder = 5
               object mmoItemInfadprod: TDBMemo
                 Align = alClient
                 BorderSpacing.Around = 6
@@ -10259,6 +10266,9 @@ object frmNFeDetalhes: TfrmNFeDetalhes
   end
   object dtsNFeDet: TDataSource
     DataSet = dmdNFe.qryNFeDet
+  end
+  object dtsNFeDetDFeRef: TDataSource
+    DataSet = dmdNFe.qryNFeDetDFeRef
   end
   object dtsNFeFat: TDataSource
     DataSet = dmdNFe.qryNFeFat

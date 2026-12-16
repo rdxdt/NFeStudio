@@ -31,6 +31,7 @@ type
     procedure ExcluirNFe(const Chave: string);
     procedure GravarCabecalho(NFe: TNFe; const Chave: string);
     procedure GravarItens(NFe: TNFe; const Chave: string);
+    procedure GravarDFeReferenciados(NFe: TNFe; const Chave: string);
     procedure GravarFatura(NFe: TNFe; const Chave: string);
     procedure GravarDuplicatas(NFe: TNFe; const Chave: string);
     procedure GravarVolumes(NFe: TNFe; const Chave: string);
@@ -52,8 +53,8 @@ type
 implementation
 
 uses
-  StrUtils, Forms, ZAbstractConnection, pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrNFeNotasFiscais,
-  udmdnfe, ulog;
+  StrUtils, Forms, ZAbstractConnection, pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrNFe.Conversao, ACBrNFeNotasFiscais,
+  ACBrDFe.RTC.Classes, udmdnfe, ulog;
 
 const
   TAMANHO_CHAVE = 44;
@@ -387,6 +388,7 @@ begin
     ExcluirNFe(Chave);
     GravarCabecalho(NFe, Chave);
     GravarItens(NFe, Chave);
+    GravarDFeReferenciados(NFe, Chave);
     GravarFatura(NFe, Chave);
     GravarDuplicatas(NFe, Chave);
     GravarVolumes(NFe, Chave);
@@ -406,7 +408,7 @@ var
   Q: TZQuery;
 begin
   // o ON DELETE CASCADE depende de PRAGMA foreign_keys, por isso cada tabela é excluída explicitamente
-  Comandos := [dmdNFe.cmdDelNFeDet, dmdNFe.cmdDelNFeFat, dmdNFe.cmdDelNFeDup,
+  Comandos := [dmdNFe.cmdDelNFeDetDFeRef, dmdNFe.cmdDelNFeDet, dmdNFe.cmdDelNFeFat, dmdNFe.cmdDelNFeDup,
     dmdNFe.cmdDelNFeVol, dmdNFe.cmdDelNFePgt, dmdNFe.cmdDelNFeCab];
   for Q in Comandos do
   begin
@@ -740,7 +742,7 @@ begin
     AtribuirTexto(Q, 'INDESCALA', IndEscalaToStr(Det.Prod.indEscala));
     AtribuirTexto(Q, 'CNPJFAB', Det.Prod.CNPJFab);
     AtribuirTexto(Q, 'CBENEF', Det.Prod.cBenef);
-    AtribuirTexto(Q, 'INDBEMMOVELUSADO', TIndicadorExToStr(Det.Prod.indBemMovelUsado));
+    AtribuirTexto(Q, 'INDBEMMOVELUSADO', indBemMovelUsadoToStr(Det.Prod.indBemMovelUsado));
     if Det.Prod.veicProd.chassi <> '' then
     begin
       AtribuirTexto(Q, 'VEIC_TPOP', tpOPToStr(Det.Prod.veicProd.tpOP));
@@ -1059,12 +1061,33 @@ begin
     AtribuirTexto(Q, 'OBSFISCO_XCAMPO', Det.obsFisco.xCampo);
     AtribuirTexto(Q, 'OBSFISCO_XTEXTO', Det.obsFisco.xTexto);
     AtribuirNumero(Q, 'VITEM', Det.vItem);
-    if Det.DFeReferenciado.chaveAcesso <> '' then
-    begin
-      AtribuirTexto(Q, 'DFEREF_CHAVEACESSO', Det.DFeReferenciado.chaveAcesso);
-      AtribuirInteiroOpcional(Q, 'DFEREF_NITEM', Det.DFeReferenciado.nItem);
-    end;
     Q.ExecSQL;
+  end;
+end;
+
+procedure TProcessadorNFe.GravarDFeReferenciados(NFe: TNFe; const Chave: string);
+var
+  Q: TZQuery;
+  I, J: integer;
+  Det: TDetCollectionItem;
+  Ref: TDFeReferenciadoCollectionItem;
+begin
+  Q := dmdNFe.cmdInsNFeDetDFeRef;
+  for I := 0 to NFe.Det.Count - 1 do
+  begin
+    Det := NFe.Det[I];
+    for J := 0 to Det.DFeReferenciado.Count - 1 do
+    begin
+      Ref := Det.DFeReferenciado[J];
+      LimparParametros(Q);
+      AtribuirTexto(Q, 'CHNFE', Chave);
+      AtribuirInteiro(Q, 'NITEM', Det.Prod.nItem);
+      AtribuirInteiro(Q, 'SEQ', J + 1);
+      AtribuirTexto(Q, 'CHAVEACESSO', Ref.chaveAcesso);
+      AtribuirInteiroOpcional(Q, 'NITEMREF', Ref.nItem);
+      AtribuirTexto(Q, 'INDREFPERDA', indRefPerdaToStr(Ref.indRefPerda));
+      Q.ExecSQL;
+    end;
   end;
 end;
 

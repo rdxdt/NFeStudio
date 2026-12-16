@@ -51,6 +51,7 @@ type
     procedure TestDetalhesProcNFe;
     procedure TestSimplesNacionalComIBSCBS;
     procedure TestPagamentoCartao;
+    procedure TestDFeReferenciadosDoItem;
     procedure TestReimportacaoSubstituiNota;
     procedure TestXMLOriginalGravado;
     procedure TestSemACBrNFeGeraExcecao;
@@ -64,11 +65,12 @@ type
 implementation
 
 uses
-  FileUtil, ACBrNFe.Classes, pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, udmdnfe;
+  FileUtil, ACBrNFe.Classes, pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, ACBrDFe.RTC.Classes, udmdnfe;
 
 const
   CHAVE_PROCNFE = '35150905481336000137550010000111291000111298';
   ARQUIVO_PROCNFE = CHAVE_PROCNFE + '-nfe.xml';
+  CHAVE_REF_SEM_ITEM = '35150905481336000137550010000111301000111304';
   SQL_PROT_NPROT = 'SELECT PROT_NPROT FROM NFE_CAB WHERE CHNFE = ''' + CHAVE_PROCNFE + '''';
 
 function PastaFixtures: string;
@@ -144,6 +146,7 @@ var
   NFe: TNFe;
   Det: TDetCollectionItem;
   Pag: TpagCollectionItem;
+  Ref: TDFeReferenciadoCollectionItem;
   XML: string;
 begin
   FACBrNFe.NotasFiscais.Clear;
@@ -214,6 +217,13 @@ begin
   Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF := 0.02;
   Det.Imposto.IBSCBS.gIBSCBS.gCBS.pCBS := 0.9;
   Det.Imposto.IBSCBS.gIBSCBS.gCBS.vCBS := 0.19;
+  // somente o item 1 referencia DF-e, e com mais de uma referência
+  Ref := Det.DFeReferenciado.New;
+  Ref.chaveAcesso := CHAVE_PROCNFE;
+  Ref.nItem := 1;
+  Ref.indRefPerda := irpIBSCBS;
+  Ref := Det.DFeReferenciado.New;
+  Ref.chaveAcesso := CHAVE_REF_SEM_ITEM;
 
   Det := NFe.Det.New;
   Det.Prod.nItem := 2;
@@ -366,6 +376,22 @@ begin
   AssertEquals('TBAND', '02', Consultar('SELECT TBAND' + WHERE_NOTA));
 end;
 
+procedure TTesteProcessadorNFe.TestDFeReferenciadosDoItem;
+const
+  WHERE_REF = ' FROM NFE_DET_DFEREF WHERE CHNFE <> ''' + CHAVE_PROCNFE + '''';
+begin
+  MontarPastaNotas;
+  FProcessador.Importar(FPasta + 'notas');
+  AssertEquals('referências', 2, StrToInt(Consultar('SELECT COUNT(*)' + WHERE_REF)));
+  AssertEquals('somente o item 1', '1', Consultar('SELECT GROUP_CONCAT(DISTINCT NITEM)' + WHERE_REF));
+  AssertEquals('CHAVEACESSO', CHAVE_PROCNFE, Consultar('SELECT CHAVEACESSO' + WHERE_REF + ' AND SEQ = 1'));
+  AssertEquals('NITEMREF', '1', Consultar('SELECT NITEMREF' + WHERE_REF + ' AND SEQ = 1'));
+  AssertEquals('INDREFPERDA', '1', Consultar('SELECT INDREFPERDA' + WHERE_REF + ' AND SEQ = 1'));
+  AssertEquals('CHAVEACESSO 2', CHAVE_REF_SEM_ITEM, Consultar('SELECT CHAVEACESSO' + WHERE_REF + ' AND SEQ = 2'));
+  AssertEquals('NITEMREF ausente', '<null>', Consultar('SELECT NITEMREF' + WHERE_REF + ' AND SEQ = 2'));
+  AssertEquals('INDREFPERDA ausente', '<null>', Consultar('SELECT INDREFPERDA' + WHERE_REF + ' AND SEQ = 2'));
+end;
+
 procedure TTesteProcessadorNFe.TestReimportacaoSubstituiNota;
 var
   Itens: integer;
@@ -377,6 +403,7 @@ begin
   AssertEquals('NFE_CAB', 2, Contar('NFE_CAB'));
   AssertEquals('NFE_DET', Itens, Contar('NFE_DET'));
   AssertEquals('NFE_DUP', 2, Contar('NFE_DUP'));
+  AssertEquals('NFE_DET_DFEREF', 2, Contar('NFE_DET_DFEREF'));
 end;
 
 procedure TTesteProcessadorNFe.TestXMLOriginalGravado;

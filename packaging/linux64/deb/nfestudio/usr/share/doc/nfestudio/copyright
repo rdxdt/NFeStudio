@@ -1,0 +1,16 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: NFeStudio
+Source: https://github.com/rdxdt/NFeStudio
+Comment:
+ Os schemas XSD da NF-e em /usr/share/nfestudio/Schemas são os distribuídos
+ pelo Projeto ACBr (Exemplos/ACBrDFe/Schemas/NFe).
+
+Files: *
+Copyright: 2026 Rodrigo P.
+License: GPL-3.0-or-later
+ Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo
+ sob os termos da GNU General Public License, versão 3 ou (a seu critério)
+ qualquer versão posterior, publicada pela Free Software Foundation.
+ .
+ Em sistemas Debian, o texto completo da licença está em
+ /usr/share/common-licenses/GPL-3.

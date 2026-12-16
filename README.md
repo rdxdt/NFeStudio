@@ -35,6 +35,7 @@ NFeStudio/
 │           └── SOURCES/    # Binário, .desktop e ícone copiados antes do build
 ├── dist/                   # Pacotes gerados (.deb, .rpm, instalador win64)
 ├── build.sh                # Build no Linux (Linux e Windows)
+├── package-deb.sh          # Gera o pacote .deb em dist/
 └── build.cmd / build.ps1   # Build no Windows
 ```
 
@@ -119,14 +120,34 @@ Os pacotes abaixo devem ser gerados a partir do modo **Release-Linux64**.
 
 ### Empacotamento (linux64)
 
-```sh
-# .deb
-cp bin/linux64/nfestudio packaging/linux64/deb/nfestudio/usr/bin/
-cp packaging/linux64/common/nfestudio.desktop packaging/linux64/deb/nfestudio/usr/share/applications/
-cp images/icons/nfestudio.png packaging/linux64/deb/nfestudio/usr/share/icons/hicolor/256x256/apps/
-dpkg-deb --build --root-owner-group packaging/linux64/deb/nfestudio dist/
+**.deb** (`package-deb.sh`, requer `dpkg-dev`): compila o Release-Linux64, monta o pacote em
+`build/linux64/deb` a partir do modelo em `packaging/linux64/deb/nfestudio` e grava o `.deb` em `dist/`.
 
-# .rpm
+```sh
+./package-deb.sh        # compila e empacota
+./package-deb.sh -n     # empacota o binário existente, sem recompilar
+sudo apt install ./dist/nfestudio_0.1.0_amd64.deb
+```
+
+A versão do pacote é a do campo `Version` de `DEBIAN/control`. Os schemas XSD da NF-e são copiados do ACBr
+(`Exemplos/ACBrDFe/Schemas/NFe`) para `/usr/share/nfestudio/Schemas`; se o ACBr não estiver em `/opt/acbr`,
+informe a pasta na variável `ACBR_DIR`.
+
+As dependências das bibliotecas ligadas ao binário (`${shlibs:Depends}`) são calculadas pelo `dpkg-shlibdeps`.
+As carregadas em tempo de execução não são detectadas por ele e ficam fixas no `DEBIAN/control`:
+
+| Pacote                      | Uso                                                                        |
+|-----------------------------|----------------------------------------------------------------------------|
+| `libsqlite3-0`              | Banco de dados (Zeos)                                                      |
+| `libssl3t64` \| `libssl3`   | Certificado, assinatura e comunicação com a SEFAZ (ACBr)                   |
+| `libxml2-dev`               | Assinatura e validação de XML; o ACBr abre `libxml2.so`, que só existe no `-dev` |
+| `xdg-utils`                 | Abertura de pastas e arquivos (`xdg-open`)                                 |
+| `fonts-liberation` (recomendado) | Equivalentes métricos de Arial, Times New Roman e Courier New, usadas na DANFE |
+| `cups` (sugerido)           | Impressão                                                                  |
+
+**.rpm**:
+
+```sh
 cp bin/linux64/nfestudio packaging/linux64/common/nfestudio.desktop \
    images/icons/nfestudio.png packaging/linux64/rpm/SOURCES/
 rpmbuild -bb --define "_topdir $PWD/packaging/linux64/rpm" packaging/linux64/rpm/SPECS/nfestudio.spec

@@ -3,7 +3,7 @@ object dmdNFe: TdmdNFe
   Height = 396
   HorizontalOffset = 462
   VerticalOffset = 30
-  Width = 561
+  Width = 680
   object qryNFeCab: TZQuery
     Connection = frmMain.ZConnection1
     SQL.Strings = (
@@ -5741,25 +5741,6 @@ object dmdNFe: TdmdNFe
       DisplayFormat = '"R$ "#,##0.00'
       EditFormat = '0.00'
     end
-    object qryNFeDetDFEREF_CHAVEACESSO: TZRawStringField
-      FieldKind = fkData
-      FieldName = 'DFEREF_CHAVEACESSO'
-      Index = 301
-      LookupCache = False
-      ProviderFlags = [pfInUpdate, pfInWhere]
-      ReadOnly = False
-      Required = False
-      Size = 44
-    end
-    object qryNFeDetDFEREF_NITEM: TZInt64Field
-      FieldKind = fkData
-      FieldName = 'DFEREF_NITEM'
-      Index = 302
-      LookupCache = False
-      ProviderFlags = [pfInUpdate, pfInWhere]
-      ReadOnly = False
-      Required = False
-    end
   end
   object qryNFePgt: TZQuery
     Connection = frmMain.ZConnection1
@@ -6171,6 +6152,92 @@ object dmdNFe: TdmdNFe
   object dtsNFeCab: TDataSource
     DataSet = qryNFeCab
     Left = 136
+    Top = 88
+  end
+  object qryNFeDetDFeRef: TZQuery
+    Connection = frmMain.ZConnection1
+    SQL.Strings = (
+      'SELECT *'
+      '  FROM NFE_DET_DFEREF'
+      ' WHERE CHNFE = :CHNFE'
+      '   AND NITEM = :NITEM'
+      ' ORDER BY SEQ'
+    )
+    Params = <
+      item
+        DataType = ftString
+        Name = 'CHNFE'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftInteger
+        Name = 'NITEM'
+        ParamType = ptInput
+      end>
+    DataSource = dtsNFeDet
+    Left = 568
+    Top = 16
+    object qryNFeDetDFeRefCHNFE: TZRawStringField
+      FieldKind = fkData
+      FieldName = 'CHNFE'
+      Index = 0
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = True
+      Size = 44
+    end
+    object qryNFeDetDFeRefNITEM: TZInt64Field
+      FieldKind = fkData
+      FieldName = 'NITEM'
+      Index = 1
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = True
+    end
+    object qryNFeDetDFeRefSEQ: TZInt64Field
+      FieldKind = fkData
+      FieldName = 'SEQ'
+      Index = 2
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = True
+    end
+    object qryNFeDetDFeRefCHAVEACESSO: TZRawStringField
+      FieldKind = fkData
+      FieldName = 'CHAVEACESSO'
+      Index = 3
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      Size = 44
+    end
+    object qryNFeDetDFeRefNITEMREF: TZInt64Field
+      FieldKind = fkData
+      FieldName = 'NITEMREF'
+      Index = 4
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+    end
+    object qryNFeDetDFeRefINDREFPERDA: TZRawStringField
+      FieldKind = fkData
+      FieldName = 'INDREFPERDA'
+      Index = 5
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      Size = 1
+    end
+  end
+  object dtsNFeDet: TDataSource
+    DataSet = qryNFeDet
+    Left = 568
     Top = 88
   end
   object qryNFeCabPeriodo: TZQuery
@@ -7626,7 +7693,7 @@ object dmdNFe: TdmdNFe
       '  MONO_VCBSMONORET, MONO_PDIFIBS, MONO_VIBSMONODIF, MONO_PDIFCBS, MONO_VCBSMONODIF, MONO_VTOTIBSMONOITEM,'
       '  MONO_VTOTCBSMONOITEM, TRANSFCRED_VIBS, TRANSFCRED_VCBS, CREDPRESIBSZFM_TPCREDPRESIBSZFM, CREDPRESIBSZFM_VCREDPRESIBSZFM, PDEVOL,'
       '  VIPIDEVOL, INFADPROD, OBSCONT_XCAMPO, OBSCONT_XTEXTO, OBSFISCO_XCAMPO, OBSFISCO_XTEXTO,'
-      '  VITEM, DFEREF_CHAVEACESSO, DFEREF_NITEM'
+      '  VITEM'
       ') VALUES ('
       '  :CHNFE, :NITEM, :CPROD, :CEAN, :CBARRA, :XPROD,'
       '  :NCM, :EXTIPI, :CFOP, :UCOM, :QCOM, :VUNCOM,'
@@ -7678,7 +7745,7 @@ object dmdNFe: TdmdNFe
       '  :MONO_VCBSMONORET, :MONO_PDIFIBS, :MONO_VIBSMONODIF, :MONO_PDIFCBS, :MONO_VCBSMONODIF, :MONO_VTOTIBSMONOITEM,'
       '  :MONO_VTOTCBSMONOITEM, :TRANSFCRED_VIBS, :TRANSFCRED_VCBS, :CREDPRESIBSZFM_TPCREDPRESIBSZFM, :CREDPRESIBSZFM_VCREDPRESIBSZFM, :PDEVOL,'
       '  :VIPIDEVOL, :INFADPROD, :OBSCONT_XCAMPO, :OBSCONT_XTEXTO, :OBSFISCO_XCAMPO, :OBSFISCO_XTEXTO,'
-      '  :VITEM, :DFEREF_CHAVEACESSO, :DFEREF_NITEM'
+      '  :VITEM'
       ')'
     )
     Params = <
@@ -9186,16 +9253,6 @@ object dmdNFe: TdmdNFe
         DataType = ftFloat
         Name = 'VITEM'
         ParamType = ptInput
-      end
-      item
-        DataType = ftString
-        Name = 'DFEREF_CHAVEACESSO'
-        ParamType = ptInput
-      end
-      item
-        DataType = ftInteger
-        Name = 'DFEREF_NITEM'
-        ParamType = ptInput
       end>
     Left = 120
     Top = 160
@@ -9496,6 +9553,64 @@ object dmdNFe: TdmdNFe
         ParamType = ptInput
       end>
     Left = 472
+    Top = 230
+  end
+  object cmdInsNFeDetDFeRef: TZQuery
+    Connection = frmMain.ZConnection1
+    SQL.Strings = (
+      'INSERT INTO NFE_DET_DFEREF ('
+      '  CHNFE, NITEM, SEQ, CHAVEACESSO, NITEMREF, INDREFPERDA'
+      ') VALUES ('
+      '  :CHNFE, :NITEM, :SEQ, :CHAVEACESSO, :NITEMREF, :INDREFPERDA'
+      ')'
+    )
+    Params = <
+      item
+        DataType = ftString
+        Name = 'CHNFE'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftInteger
+        Name = 'NITEM'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftInteger
+        Name = 'SEQ'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftString
+        Name = 'CHAVEACESSO'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftInteger
+        Name = 'NITEMREF'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftString
+        Name = 'INDREFPERDA'
+        ParamType = ptInput
+      end>
+    Left = 568
+    Top = 160
+  end
+  object cmdDelNFeDetDFeRef: TZQuery
+    Connection = frmMain.ZConnection1
+    SQL.Strings = (
+      'DELETE FROM NFE_DET_DFEREF'
+      ' WHERE CHNFE = :CHNFE'
+    )
+    Params = <
+      item
+        DataType = ftString
+        Name = 'CHNFE'
+        ParamType = ptInput
+      end>
+    Left = 568
     Top = 230
   end
   object sqlCreateTables: TZSQLProcessor
@@ -10052,10 +10167,18 @@ object dmdNFe: TdmdNFe
       '  OBSFISCO_XCAMPO VARCHAR(20),'
       '  OBSFISCO_XTEXTO VARCHAR(60),'
       '  VITEM NUMERIC(15,2),'
-      '  DFEREF_CHAVEACESSO VARCHAR(44),'
-      '  DFEREF_NITEM INTEGER,'
       '  PRIMARY KEY (CHNFE, NITEM),'
       '  FOREIGN KEY (CHNFE) REFERENCES NFE_CAB (CHNFE) ON DELETE CASCADE'
+      ');'
+      'CREATE TABLE IF NOT EXISTS NFE_DET_DFEREF ('
+      '  CHNFE VARCHAR(44) NOT NULL,'
+      '  NITEM INTEGER NOT NULL,'
+      '  SEQ INTEGER NOT NULL,'
+      '  CHAVEACESSO VARCHAR(44),'
+      '  NITEMREF INTEGER,'
+      '  INDREFPERDA VARCHAR(1),'
+      '  PRIMARY KEY (CHNFE, NITEM, SEQ),'
+      '  FOREIGN KEY (CHNFE, NITEM) REFERENCES NFE_DET (CHNFE, NITEM) ON DELETE CASCADE'
       ');'
       'CREATE TABLE IF NOT EXISTS NFE_FAT ('
       '  CHNFE VARCHAR(44) NOT NULL PRIMARY KEY,'

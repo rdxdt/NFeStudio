@@ -15,6 +15,12 @@
     </BuildModes>
     <RequiredPackages>
       <Item>
+        <PackageName Value="ACBr_NFe_DanfeRL"/>
+      </Item>
+      <Item>
+        <PackageName Value="ACBr_NFe_DanfeESCPOS"/>
+      </Item>
+      <Item>
         <PackageName Value="ACBr_NFe"/>
       </Item>
       <Item>
@@ -84,6 +90,10 @@
       </Unit>
       <Unit>
         <Filename Value="tstlog.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="tstfrmmain.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
     </Units>
