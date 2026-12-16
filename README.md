@@ -5,38 +5,61 @@ Visualização, impressão de DANFe e relatórios em um aplicativo só
 
 ```
 NFeStudio/
-├── src/                    # Código-fonte Lazarus
-│   ├── nfestudio.lpi       # Projeto Lazarus (build modes, pacotes)
-│   ├── nfestudio.lpr       # Programa principal
-│   ├── nfestudio.ico       # Ícone da aplicação
-│   ├── nfestudio.res       # Recursos compilados (ícone, manifest)
-│   ├── ufrmmain.pas/.lfm   # Formulário principal (frmMain)
-│   └── udmdnfe.pas/.lfm    # Data module da NF-e (dmdNFe)
-├── images/                 # Imagens do projeto
-│   ├── icons/
+├── src/                              # Código-fonte Lazarus
+│   ├── nfestudio.lpi                 # Projeto Lazarus (build modes, pacotes)
+│   ├── nfestudio.lpr                 # Programa principal
+│   ├── nfestudio.ico                 # Ícone da aplicação
+│   ├── nfestudio.res                 # Recursos compilados (ícone, manifest)
+│   ├── ufrmmain.pas/.lfm             # Formulário principal (frmMain): conexão, ACBrNFe, DANFE e impressora
+│   ├── udmdnfe.pas/.lfm              # Data module da NF-e (dmdNFe): queries de persistência no SQLite
+│   ├── uprocessadornfe.pas           # Importação de arquivos XML de NF-e para o banco (TProcessadorNFe)
+│   ├── uemissaonfe.pas               # Regras de emissão de NF-e/NFC-e, sem interface (TEmissaoNFe)
+│   ├── ufrmemissaonfe.pas/.lfm       # Formulário de emissão de NF-e/NFC-e (frmEmissaoNFe)
+│   ├── ufrmnfedetalhes.pas/.lfm      # Exibição somente leitura dos dados da NF-e selecionada (frmNFeDetalhes)
+│   ├── ufrmimprimirdanfe.pas/.lfm    # Escolha do modelo de impressão da DANFE (frmImprimirDANFE)
+│   ├── ufrmconfig.pas/.lfm           # Edição do arquivo INI de configuração (frmConfig)
+│   ├── ufrmrelatorios.pas/.lfm       # Opções de relatório (frmRelatorios)
+│   ├── ureltotalsintetico.pas/.lfm   # Relatório Fortes Report de totais por dia (relTotaisSintetico)
+│   ├── usaenfce.pas                  # Listagem e download de XML de NFC-e pelo SAE NFC-e da SEFAZ-SP (TSAENFCe)
+│   ├── ufrmsaenfce.pas/.lfm          # Formulário de listagem e download do SAE NFC-e (frmSAENFCe)
+│   ├── ufrmaguarde.pas/.lfm          # Diálogo de espera com barra de progresso (frmAguarde)
+│   └── ulog.pas                      # Log do aplicativo em arquivo texto
+├── tests/                            # Projeto de testes (FPCUnit)
+│   ├── nfestudiotests.lpi            # Projeto Lazarus dos testes
+│   ├── nfestudiotests.lpr            # Executor dos testes (console)
+│   ├── tst<unit>.pas                 # Conjunto de testes de cada unit de src/
+│   └── fixtures/                     # Arquivos de apoio aos testes
+│       ├── 3515...111298-nfe.xml     # XML de NF-e autorizada usado na importação e na emissão
+│       └── certificado-teste-legado.pfx  # Certificado de teste em formato PFX legado (OpenSSL)
+├── images/                           # Imagens do projeto
+│   ├── icons/                        # nfestudio.png (ícone usado nos pacotes)
 │   ├── logos/
 │   └── screenshots/
-├── docs/                   # Documentação
-│   ├── manual/             # Manual do usuário
-│   └── dev/                # Documentação técnica
-├── build/                  # Units compiladas (.ppu/.o) por plataforma
+├── docs/                             # Documentação
+│   ├── manual/                       # Manual do usuário
+│   └── dev/                          # Documentação técnica: um <unit>.md para cada unit de src/
+├── build/                            # Units compiladas (.ppu/.o) e logs do lazbuild por plataforma
 │   ├── win64/
 │   └── linux64/
-├── bin/                    # Executáveis finais por plataforma
+├── bin/                              # Executáveis finais por plataforma
 │   ├── win64/
 │   └── linux64/
 ├── packaging/
 │   └── linux64/
-│       ├── common/         # Arquivos comuns aos pacotes (.desktop)
+│       ├── common/                   # Arquivos comuns aos pacotes (nfestudio.desktop)
 │       ├── deb/
-│       │   └── nfestudio/  # Árvore do pacote .deb (DEBIAN/control + usr/...)
-│       └── rpm/            # _topdir do rpmbuild
-│           ├── SPECS/      # nfestudio.spec
-│           └── SOURCES/    # Binário, .desktop e ícone copiados antes do build
-├── dist/                   # Pacotes gerados (.deb, .rpm, instalador win64)
-├── build.sh                # Build no Linux (Linux e Windows)
-├── package-deb.sh          # Gera o pacote .deb em dist/
-└── build.cmd / build.ps1   # Build no Windows
+│       │   └── nfestudio/            # Modelo do pacote .deb (DEBIAN/control, usr/share/doc/.../copyright)
+│       └── rpm/                      # _topdir do rpmbuild
+│           ├── SPECS/                # nfestudio.spec
+│           └── SOURCES/              # Binário, .desktop e ícone copiados antes do build
+├── dist/                             # Pacotes gerados (.deb, .rpm, .zip win64)
+├── build.sh                          # Build no Linux (Linux e, por compilação cruzada, Windows)
+├── build.cmd / build.ps1             # Build no Windows
+├── package-deb.sh                    # Gera o pacote .deb em dist/
+├── package-windows.sh                # Gera o .zip win64 (binário, DLLs e schemas) em dist/
+├── .gitattributes                    # Finais de linha fixos dos scripts (.sh LF, .ps1/.cmd CRLF)
+├── AGENTS.md / CLAUDE.md             # Guia do projeto (convenções e regras de código)
+└── LICENSE                           # Licença
 ```
 
 O projeto (`src/nfestudio.lpi`) possui os seguintes *Build Modes*:
