@@ -257,6 +257,7 @@ type
     qryNFeCabPROT_XMOTIVO: TZRawStringField;
     qryNFeCabPROT_CMSG: TZInt64Field;
     qryNFeCabPROT_XMSG: TZRawStringField;
+    qryNFeCabTOT_VPRODLIQTOT: TZDoubleField;
     qryNFeDet: TZQuery;
     qryNFeDetCHNFE: TZRawStringField;
     qryNFeDetNITEM: TZInt64Field;
@@ -559,6 +560,9 @@ type
     qryNFeDetOBSFISCO_XCAMPO: TZRawStringField;
     qryNFeDetOBSFISCO_XTEXTO: TZRawStringField;
     qryNFeDetVITEM: TZDoubleField;
+    qryNFeDetVUNCOMLIQ: TZDoubleField;
+    qryNFeDetVPRODLIQ: TZDoubleField;
+    qryNFeDetICMS_VICMSPREVISTO: TZDoubleField;
     qryNFePgt: TZQuery;
     qryNFePgtCHNFE: TZRawStringField;
     qryNFePgtSEQ: TZInt64Field;

@@ -27,6 +27,7 @@ type
     procedure TestExibeNotaSelecionada;
     procedure TestFechaSomenteDetalhesQueAbriu;
     procedure TestExibeDFeReferenciadosDoItem;
+    procedure TestExibeValoresLiquidosEICMSPrevisto;
     procedure TestImprimirSemHandlerDesabilitado;
     procedure TestImprimirEnviaChaveDaNota;
   end;
@@ -143,6 +144,30 @@ begin
   AssertTrue('grid ligado à query', frmNFeDetalhes.grdItemDFeRef.DataSource.DataSet = dmdNFe.qryNFeDetDFeRef);
   dmdNFe.qryNFeDetDFeRef.Last;
   AssertEquals('segunda referência', 2, dmdNFe.qryNFeDetDFeRef.FieldByName('NITEMREF').AsInteger);
+end;
+
+procedure TTesteFrmNFeDetalhes.TestExibeValoresLiquidosEICMSPrevisto;
+var
+  Q: TZQuery;
+begin
+  // a nota da fixture é anterior à NT 2026.008; os valores são gravados direto nas tabelas
+  Q := TZQuery.Create(nil);
+  try
+    Q.Connection := FConexao;
+    Q.SQL.Text := 'UPDATE NFE_DET SET VUNCOMLIQ = 9.5, VPRODLIQ = 19, ICMS_VICMSPREVISTO = 1.89 ' +
+      'WHERE CHNFE = ''' + CHAVE_PROCNFE + ''' AND NITEM = 1';
+    Q.ExecSQL;
+    Q.SQL.Text := 'UPDATE NFE_CAB SET TOT_VPRODLIQTOT = 19 WHERE CHNFE = ''' + CHAVE_PROCNFE + '''';
+    Q.ExecSQL;
+  finally
+    Q.Free;
+  end;
+  dmdNFe.FiltrarNFeCab(EncodeDate(2015, 9, 23), EncodeDate(2015, 9, 23));
+  frmNFeDetalhes := TfrmNFeDetalhes.Create(nil);
+  AssertEquals('valor unitário líquido', 9.5, frmNFeDetalhes.edtItemVuncomliq.Field.AsFloat, 0.0001);
+  AssertEquals('valor líquido', 19, frmNFeDetalhes.edtItemVprodliq.Field.AsFloat, 0.001);
+  AssertEquals('ICMS previsto', 1.89, frmNFeDetalhes.edtItemIcmsVicmsprevisto.Field.AsFloat, 0.001);
+  AssertEquals('total líquido', 19, frmNFeDetalhes.edtTotVprodliqtot.Field.AsFloat, 0.001);
 end;
 
 procedure TTesteFrmNFeDetalhes.RegistrarImpressao(const Chave: string);

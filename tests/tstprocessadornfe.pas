@@ -51,6 +51,7 @@ type
     procedure TestDetalhesProcNFe;
     procedure TestSimplesNacionalComIBSCBS;
     procedure TestPagamentoCartao;
+    procedure TestValorLiquidoEICMSPrevisto;
     procedure TestDFeReferenciadosDoItem;
     procedure TestReimportacaoSubstituiNota;
     procedure TestXMLOriginalGravado;
@@ -203,6 +204,8 @@ begin
   Det.Prod.qCom := 2;
   Det.Prod.vUnCom := 10.5;
   Det.Prod.vProd := 21;
+  Det.Prod.vUnComLiq := 9.5;
+  Det.Prod.vProdLiq := 19;
   Det.Prod.uTrib := 'UN';
   Det.Prod.qTrib := 2;
   Det.Prod.vUnTrib := 10.5;
@@ -242,8 +245,12 @@ begin
   Det.Imposto.ICMS.CSOSN := csosn102;
   Det.Imposto.PIS.CST := pis07;
   Det.Imposto.COFINS.CST := cof07;
+  // grupo NB01 (a importação não valida a nota, só grava o que está no XML)
+  Det.Imposto.ICMS.CST := cstICMSPrevisto;
+  Det.Imposto.ICMS.vICMSPrevisto := 1.89;
 
   NFe.Total.ICMSTot.vProd := 31.5;
+  NFe.Total.vProdLiqTot := 19;
   NFe.Total.ICMSTot.vNF := 31.5;
   NFe.Transp.modFrete := mfSemFrete;
 
@@ -363,6 +370,24 @@ begin
     Consultar('SELECT DEST_CNPJCPF FROM NFE_CAB WHERE CHNFE <> ''' + CHAVE_PROCNFE + ''''));
   AssertEquals('EMIT_CEP', '1310100',
     Consultar('SELECT EMIT_CEP FROM NFE_CAB WHERE CHNFE <> ''' + CHAVE_PROCNFE + ''''));
+end;
+
+procedure TTesteProcessadorNFe.TestValorLiquidoEICMSPrevisto;
+const
+  WHERE_ITEM = ' FROM NFE_DET WHERE CHNFE <> ''' + CHAVE_PROCNFE + ''' AND NITEM = ';
+begin
+  MontarPastaNotas;
+  FProcessador.Importar(FPasta + 'notas');
+  AssertEquals('VUNCOMLIQ', '9.5000', Consultar('SELECT PRINTF(''%.4f'', VUNCOMLIQ)' + WHERE_ITEM + '1'));
+  AssertEquals('VPRODLIQ', '19.00', Consultar('SELECT PRINTF(''%.2f'', VPRODLIQ)' + WHERE_ITEM + '1'));
+  AssertEquals('VPRODLIQ sem valor líquido', '0.00', Consultar('SELECT PRINTF(''%.2f'', VPRODLIQ)' + WHERE_ITEM + '2'));
+  AssertEquals('TOT_VPRODLIQTOT', '19.00', Consultar('SELECT PRINTF(''%.2f'', TOT_VPRODLIQTOT) FROM NFE_CAB WHERE CHNFE <> ''' +
+    CHAVE_PROCNFE + ''''));
+  // no Simples Nacional o grupo NB01 também é identificado pelo CST "IP"
+  AssertEquals('ICMS_CST previsto', 'IP', Consultar('SELECT ICMS_CST' + WHERE_ITEM + '2'));
+  AssertEquals('ICMS_VICMSPREVISTO', '1.89', Consultar('SELECT PRINTF(''%.2f'', ICMS_VICMSPREVISTO)' + WHERE_ITEM + '2'));
+  AssertEquals('ICMS_VICMSPREVISTO sem grupo', '0.00',
+    Consultar('SELECT PRINTF(''%.2f'', ICMS_VICMSPREVISTO)' + WHERE_ITEM + '1'));
 end;
 
 procedure TTesteProcessadorNFe.TestPagamentoCartao;

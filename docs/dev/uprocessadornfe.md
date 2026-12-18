@@ -129,7 +129,11 @@ O grupo IBS/CBS do item é gravado quando há `gIBSCBS.vBC`, valor total monofá
 (`vTotIBSMonoItem`/`vTotCBSMonoItem`) ou transferência de crédito.
 
 `ICMS_CST` é gravado quando o emitente é do regime normal (`CRT` 3 ou 2) e `ICMS_CSOSN` no Simples
-Nacional (`CRT` 1 ou 4).
+Nacional (`CRT` 1 ou 4). O grupo `ICMSPrevistoPagtoAntecip` (NT 2026.008) existe nos dois regimes e o ACBr o
+indica pelo CST `cstICMSPrevisto`: nesse caso `ICMS_CST = 'IP'` também é gravado no Simples Nacional.
+
+Os campos da NT 2026.008 (`VUNCOMLIQ`, `VPRODLIQ`, `ICMS_VICMSPREVISTO` e `TOT_VPRODLIQTOT`) seguem a regra dos
+`NUMERIC`: ausentes no XML, são gravados como 0.
 
 ### Dependência da libxml2
 
@@ -152,7 +156,9 @@ Usa a [ulog](ulog.md) com a origem `ProcessadorNFe`:
 `tests/tstprocessadornfe.pas` (projeto `tests/nfestudiotests.lpi`, executável em `bin/linux64/tests`).
 Os testes usam um banco SQLite temporário, o XML de exemplo em `tests/fixtures` (nfeProc 3.10) e uma NFe 4.00
 do Simples Nacional com IBS/CBS gerada pelo próprio ACBr durante o teste. O item 1 dessa nota tem duas
-referências de DF-e (uma sem `nItem` e `indRefPerda`), verificadas em `TestDFeReferenciadosDoItem`.
+referências de DF-e (uma sem `nItem` e `indRefPerda`), verificadas em `TestDFeReferenciadosDoItem`. O item 1 também
+tem valor unitário líquido e valor líquido, o item 2 tem o grupo ICMS previsto e a nota tem o total líquido,
+verificados em `TestValorLiquidoEICMSPrevisto`.
 
 `AtualizarProtocolo` é testado com `TProcessadorNFeMock`, que sobrescreve `ConsultarSEFAZ` e, em vez de acessar
 a SEFAZ, carrega `ArquivoRetorno` (o nfeProc da fixture) como nota atualizada. Com `ArquivoRetorno` vazio, ele

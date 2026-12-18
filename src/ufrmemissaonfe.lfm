@@ -749,6 +749,7 @@ object frmEmissaoNFe: TfrmEmissaoNFe
             )
             Style = csDropDownList
             TabOrder = 1
+            OnChange = cbxAjustarTelaChange
           end
           object lblIdeCMunFGIBS: TLabel
             Left = 8
@@ -767,6 +768,102 @@ object frmEmissaoNFe: TfrmEmissaoNFe
             Constraints.MinWidth = 260
             MaxValue = 9999999
             TabOrder = 2
+          end
+        end
+        object grpIdeCompraGov: TGroupBox
+          Left = 6
+          Height = 111
+          Top = 681
+          Width = 1073
+          Align = alTop
+          AutoSize = True
+          BorderSpacing.Around = 6
+          Caption = 'Compra governamental'
+          ChildSizing.LeftRightSpacing = 8
+          ChildSizing.TopBottomSpacing = 6
+          ChildSizing.HorizontalSpacing = 12
+          ChildSizing.VerticalSpacing = 6
+          ChildSizing.EnlargeHorizontal = crsScaleChilds
+          ChildSizing.Layout = cclLeftToRightThenTopToBottom
+          ChildSizing.ControlsPerLine = 4
+          ClientHeight = 82
+          ClientWidth = 1069
+          TabOrder = 4
+          object lblIdeTpEnteGov: TLabel
+            Left = 8
+            Height = 32
+            Top = 6
+            Width = 257
+            Caption = 'Tipo de ente governamental'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object cbxIdeTpEnteGov: TComboBox
+            Left = 277
+            Height = 32
+            Top = 6
+            Width = 300
+            Constraints.MinWidth = 260
+            ItemHeight = 24
+            Items.Strings = (
+              'Não se aplica'
+              '1 - União'
+              '2 - Estados'
+              '3 - Distrito Federal'
+              '4 - Municípios'
+              '5 - Consórcio público'
+              '6 - Comitê Gestor do IBS'
+            )
+            Style = csDropDownList
+            TabOrder = 0
+            OnChange = cbxAjustarTelaChange
+          end
+          object lblIdePRedutor: TLabel
+            Left = 589
+            Height = 32
+            Top = 6
+            Width = 160
+            Caption = 'Redução da alíquota (%)'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object speIdePRedutor: TFloatSpinEdit
+            Left = 761
+            Height = 32
+            Top = 6
+            Width = 300
+            Constraints.MinWidth = 260
+            DecimalPlaces = 4
+            MaxValue = 100
+            MinValue = 0
+            TabOrder = 1
+          end
+          object lblIdeTpOperGov: TLabel
+            Left = 8
+            Height = 32
+            Top = 44
+            Width = 257
+            Caption = 'Tipo de operação'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object cbxIdeTpOperGov: TComboBox
+            Left = 277
+            Height = 32
+            Top = 44
+            Width = 300
+            Constraints.MinWidth = 260
+            ItemHeight = 24
+            Items.Strings = (
+              'Não se aplica'
+              '1 - Fornecimento'
+              '2 - Recebimento do pagamento'
+              '3 - Fornecimento com pagamento já realizado'
+              '4 - Recebimento do pagamento com fornecimento posterior'
+            )
+            Style = csDropDownList
+            TabOrder = 2
+            OnChange = cbxAjustarTelaChange
           end
         end
       end
@@ -1774,7 +1871,7 @@ object frmEmissaoNFe: TfrmEmissaoNFe
             TabOrder = 0
             object grpProd: TGroupBox
               Left = 6
-              Height = 234
+              Height = 272
               Top = 6
               Width = 1088
               Align = alTop
@@ -1788,7 +1885,7 @@ object frmEmissaoNFe: TfrmEmissaoNFe
               ChildSizing.EnlargeHorizontal = crsScaleChilds
               ChildSizing.Layout = cclLeftToRightThenTopToBottom
               ChildSizing.ControlsPerLine = 4
-              ClientHeight = 234
+              ClientHeight = 272
               ClientWidth = 1084
               TabOrder = 0
               object lblProdCProd: TLabel
@@ -1976,10 +2073,49 @@ object frmEmissaoNFe: TfrmEmissaoNFe
                 MinValue = -999999999999
                 TabOrder = 9
               end
-              object lblProdCBenef: TLabel
+              object lblProdVUnComLiq: TLabel
                 Left = 8
                 Height = 32
                 Top = 196
+                Width = 215
+                Caption = 'Valor unitário líquido'
+                Layout = tlCenter
+                ParentColor = False
+              end
+              object speProdVUnComLiq: TFloatSpinEdit
+                Left = 235
+                Height = 32
+                Top = 196
+                Width = 358
+                Constraints.MinWidth = 260
+                DecimalPlaces = 10
+                MaxValue = 99999999999
+                MinValue = 0
+                TabOrder = 10
+              end
+              object lblProdVProdLiq: TLabel
+                Left = 605
+                Height = 32
+                Top = 196
+                Width = 101
+                Caption = 'Valor líquido'
+                Layout = tlCenter
+                ParentColor = False
+              end
+              object speProdVProdLiq: TFloatSpinEdit
+                Left = 718
+                Height = 32
+                Top = 196
+                Width = 358
+                Constraints.MinWidth = 260
+                MaxValue = 999999999999
+                MinValue = 0
+                TabOrder = 11
+              end
+              object lblProdCBenef: TLabel
+                Left = 8
+                Height = 32
+                Top = 234
                 Width = 215
                 Caption = 'Código de benefício fiscal'
                 Layout = tlCenter
@@ -1988,16 +2124,16 @@ object frmEmissaoNFe: TfrmEmissaoNFe
               object edtProdCBenef: TEdit
                 Left = 235
                 Height = 32
-                Top = 196
+                Top = 234
                 Width = 358
                 Constraints.MinWidth = 260
                 MaxLength = 10
-                TabOrder = 10
+                TabOrder = 12
               end
               object lblProdIndTot: TLabel
                 Left = 605
                 Height = 32
-                Top = 196
+                Top = 234
                 Width = 101
                 Layout = tlCenter
                 ParentColor = False
@@ -2005,16 +2141,16 @@ object frmEmissaoNFe: TfrmEmissaoNFe
               object chkProdIndTot: TCheckBox
                 Left = 718
                 Height = 32
-                Top = 196
+                Top = 234
                 Width = 358
                 Caption = 'Compõe o total da nota'
-                TabOrder = 11
+                TabOrder = 13
               end
             end
             object grpProdTributavel: TGroupBox
               Left = 6
               Height = 90
-              Top = 246
+              Top = 284
               Width = 1088
               Align = alTop
               AutoSize = True
@@ -2110,7 +2246,7 @@ object frmEmissaoNFe: TfrmEmissaoNFe
             object grpProdValores: TGroupBox
               Left = 6
               Height = 158
-              Top = 342
+              Top = 380
               Width = 1088
               Align = alTop
               AutoSize = True
@@ -2792,6 +2928,62 @@ object frmEmissaoNFe: TfrmEmissaoNFe
                 )
                 Style = csDropDownList
                 TabOrder = 3
+              end
+            end
+            object grpICMSPrevisto: TGroupBox
+              Left = 6
+              Height = 52
+              Top = 430
+              Width = 1088
+              Align = alTop
+              AutoSize = True
+              BorderSpacing.Around = 6
+              Caption = 'Pagamento antecipado'
+              ChildSizing.LeftRightSpacing = 8
+              ChildSizing.TopBottomSpacing = 6
+              ChildSizing.HorizontalSpacing = 12
+              ChildSizing.VerticalSpacing = 6
+              ChildSizing.EnlargeHorizontal = crsScaleChilds
+              ChildSizing.Layout = cclLeftToRightThenTopToBottom
+              ChildSizing.ControlsPerLine = 4
+              ClientHeight = 52
+              ClientWidth = 1084
+              TabOrder = 3
+              object lblICMSPrevisto: TLabel
+                Left = 8
+                Height = 32
+                Top = 6
+                Width = 172
+                Layout = tlCenter
+                ParentColor = False
+              end
+              object chkICMSPrevisto: TCheckBox
+                Left = 192
+                Height = 32
+                Top = 6
+                Width = 325
+                Caption = 'Informar somente o ICMS previsto'
+                TabOrder = 0
+                OnChange = chkICMSPrevistoChange
+              end
+              object lblICMSVICMSPrevisto: TLabel
+                Left = 529
+                Height = 32
+                Top = 6
+                Width = 209
+                Caption = 'ICMS previsto no fornecimento'
+                Layout = tlCenter
+                ParentColor = False
+              end
+              object speICMSVICMSPrevisto: TFloatSpinEdit
+                Left = 750
+                Height = 32
+                Top = 6
+                Width = 326
+                Constraints.MinWidth = 260
+                MaxValue = 999999999999
+                MinValue = 0
+                TabOrder = 1
               end
             end
           end
@@ -4910,6 +5102,27 @@ object frmEmissaoNFe: TfrmEmissaoNFe
             ReadOnly = True
             TabStop = False
             TabOrder = 18
+          end
+          object lblTotVProdLiqTot: TLabel
+            Left = 555
+            Height = 32
+            Top = 348
+            Width = 145
+            Caption = 'Produtos (valor líquido)'
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object speTotVProdLiqTot: TFloatSpinEdit
+            Left = 712
+            Height = 32
+            Top = 348
+            Width = 370
+            Constraints.MinWidth = 260
+            MaxValue = 999999999999
+            MinValue = -999999999999
+            ReadOnly = True
+            TabStop = False
+            TabOrder = 19
           end
         end
         object grpTotaisIBSCBS: TGroupBox

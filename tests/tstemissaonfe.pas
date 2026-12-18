@@ -63,6 +63,18 @@ type
     procedure TestSalvarECarregarXML;
     procedure TestEmitirAutorizada;
     procedure TestEmitirRejeitada;
+    procedure TestCalcularValorLiquido;
+    procedure TestValorLiquidoValidoNoXML;
+    procedure TestValorLiquidoDivergente;
+    procedure TestValorLiquidoIncompleto;
+    procedure TestTotalLiquido;
+    procedure TestPagamentoAntecipado;
+    procedure TestCalcularItemICMSPrevisto;
+    procedure TestICMSPrevistoNoXML;
+    procedure TestICMSPrevistoIndevido;
+    procedure TestICMSPrevistoNaoInformado;
+    procedure TestCompraGovernamentalIncompleta;
+    procedure TestCompraGovernamentalNoXML;
   end;
 
 implementation
@@ -571,6 +583,267 @@ begin
   AssertEquals('cStat', 539, Resultado.cStat);
   AssertEquals('motivo', 'Rejeição: Duplicidade de NF-e', Resultado.xMotivo);
   AssertEquals('sem protocolo', '', Resultado.Protocolo);
+end;
+
+procedure TTesteEmissaoNFe.TestCalcularValorLiquido;
+var
+  Nota: TNFe;
+  Det: TDetCollectionItem;
+begin
+  FEmissao.NovaNota(FIni);
+  Nota := FEmissao.NFe;
+  Det := FEmissao.NovoItem;
+  Det.Prod.qCom := 2;
+  Det.Prod.vUnCom := 10.5;
+  Det.Prod.vUnComLiq := 9.1234;
+  FEmissao.CalcularItem(Det);
+  AssertEquals('vProdLiq arredondado', 18.25, Det.Prod.vProdLiq, 0.0001);
+  // sem unitário líquido o valor líquido não é calculado (campo opcional)
+  Det := FEmissao.NovoItem;
+  Det.Prod.qCom := 1;
+  Det.Prod.vUnCom := 5;
+  FEmissao.CalcularItem(Det);
+  AssertEquals('sem valor líquido', 0, Det.Prod.vProdLiq, 0.0001);
+  // W01a-20 soma todos os itens, mesmo os que não compõem o total da nota
+  Det.Prod.IndTot := itNaoSomaTotalNFe;
+  Det.Prod.vUnComLiq := 4.5;
+  FEmissao.CalcularItem(Det);
+  FEmissao.CalcularTotais;
+  AssertEquals('vProdLiqTot', 22.75, Nota.Total.vProdLiqTot, 0.0001);
+end;
+
+procedure TTesteEmissaoNFe.TestValorLiquidoValidoNoXML;
+var
+  Arquivo: string;
+begin
+  MontarNotaValida;
+  FEmissao.NFe.Det[0].Prod.vUnComLiq := 9.1234;
+  FEmissao.CalcularItem(FEmissao.NFe.Det[0]);
+  FEmissao.CalcularTotais;
+  if not FEmissao.Validar(FErros, FAvisos) then
+    Fail('nota com valor líquido deveria ser válida: ' + FErros.Text);
+
+  Arquivo := FPasta + 'liquido.xml';
+  FEmissao.SalvarXML(Arquivo);
+  FEmissao.NovaNota(FIni);
+  FEmissao.CarregarXML(Arquivo);
+  AssertEquals('vUnComLiq', 9.1234, FEmissao.NFe.Det[0].Prod.vUnComLiq, 0.00001);
+  AssertEquals('vProdLiq', 18.25, FEmissao.NFe.Det[0].Prod.vProdLiq, 0.001);
+  AssertEquals('vProdLiqTot', 18.25, FEmissao.NFe.Total.vProdLiqTot, 0.001);
+end;
+
+procedure TTesteEmissaoNFe.TestValorLiquidoDivergente;
+var
+  Prod: TProd;
+begin
+  MontarNotaValida;
+  Prod := FEmissao.NFe.Det[0].Prod;
+  Prod.vUnComLiq := 9;
+  // tolerância de 0,01 da regra I11c-20
+  Prod.vProdLiq := 18.01;
+  FEmissao.CalcularTotais;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertFalse('dentro da tolerância', ContemErro(FErros, 'valor líquido difere'));
+
+  Prod.vProdLiq := 18.02;
+  FEmissao.CalcularTotais;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('I11c-20', ContemErro(FErros, 'Item 1: valor líquido difere'));
+
+  // a regra só vale para a finalidade normal
+  FEmissao.NFe.Ide.finNFe := fnComplementar;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertFalse('complementar', ContemErro(FErros, 'valor líquido difere'));
+end;
+
+procedure TTesteEmissaoNFe.TestValorLiquidoIncompleto;
+begin
+  MontarNotaValida;
+  FEmissao.NFe.Det[0].Prod.vUnComLiq := 9;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('sem vProdLiq', ContemErro(FErros, 'Item 1: informe o valor unitário líquido e o valor líquido juntos'));
+end;
+
+procedure TTesteEmissaoNFe.TestTotalLiquido;
+var
+  Nota: TNFe;
+begin
+  MontarNotaValida;
+  Nota := FEmissao.NFe;
+  Nota.Det[0].Prod.vUnComLiq := 9;
+  FEmissao.CalcularItem(Nota.Det[0]);
+  // W01a-10: item com valor líquido e total não calculado
+  Nota.Total.vProdLiqTot := 0;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('W01a-10', ContemErro(FErros, 'Totais: total líquido dos produtos não informado'));
+
+  // W01a-20: total diferente da soma dos itens
+  Nota.Total.vProdLiqTot := 18.01;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('W01a-20', ContemErro(FErros, 'Totais: total líquido dos produtos difere'));
+
+  FEmissao.CalcularTotais;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertFalse('recalculado', ContemErro(FErros, 'total líquido'));
+end;
+
+procedure TTesteEmissaoNFe.TestPagamentoAntecipado;
+begin
+  FEmissao.NovaNota(FIni);
+  AssertFalse('venda', EhPagamentoAntecipado(FEmissao.NFe));
+  FEmissao.NFe.Ide.finNFe := fnDebito;
+  FEmissao.NFe.Ide.tpNFDebito := tdPagamentoAntecipado;
+  AssertTrue('débito 06', EhPagamentoAntecipado(FEmissao.NFe));
+  FEmissao.NFe.Ide.tpNFDebito := tdPerdaEmEstoque;
+  AssertFalse('débito 07', EhPagamentoAntecipado(FEmissao.NFe));
+  FEmissao.NFe.Ide.gCompraGov.tpOperGov := togRecebimentoPagFornecPosterior;
+  AssertTrue('tpOperGov 4', EhPagamentoAntecipado(FEmissao.NFe));
+end;
+
+procedure TTesteEmissaoNFe.TestCalcularItemICMSPrevisto;
+var
+  Det: TDetCollectionItem;
+begin
+  FEmissao.NovaNota(FIni);
+  Det := FEmissao.NovoItem;
+  Det.Prod.qCom := 1;
+  Det.Prod.vUnCom := 100;
+  Det.Imposto.ICMS.pICMS := 18;
+  FEmissao.CalcularItem(Det);
+  AssertEquals('ICMS normal', 18, Det.Imposto.ICMS.vICMS, 0.001);
+
+  // o grupo NB01 não leva base nem valor de ICMS, que também saem dos totais
+  Det.Imposto.ICMS.CST := cstICMSPrevisto;
+  Det.Imposto.ICMS.vICMSPrevisto := 18;
+  FEmissao.CalcularItem(Det);
+  FEmissao.CalcularTotais;
+  AssertEquals('base zerada', 0, Det.Imposto.ICMS.vBC, 0.001);
+  AssertEquals('ICMS zerado', 0, Det.Imposto.ICMS.vICMS, 0.001);
+  AssertEquals('ICMS previsto mantido', 18, Det.Imposto.ICMS.vICMSPrevisto, 0.001);
+  AssertEquals('total do ICMS', 0, FEmissao.NFe.Total.ICMSTot.vICMS, 0.001);
+end;
+
+procedure TTesteEmissaoNFe.TestICMSPrevistoNoXML;
+var
+  Nota: TNFe;
+  Arquivo: string;
+  XML: TStringList;
+begin
+  MontarNotaValida;
+  Nota := FEmissao.NFe;
+  Nota.Ide.finNFe := fnDebito;
+  Nota.Ide.tpNFDebito := tdPagamentoAntecipado;
+  Nota.Det[0].Imposto.ICMS.CST := cstICMSPrevisto;
+  Nota.Det[0].Imposto.ICMS.vICMSPrevisto := 3.78;
+  FEmissao.CalcularItem(Nota.Det[0]);
+  FEmissao.CalcularTotais;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertFalse('sem erro do NB01', ContemErro(FErros, 'ICMS previsto'));
+  AssertFalse('sem aviso do NB01', ContemErro(FAvisos, 'ICMS previsto'));
+
+  Arquivo := FPasta + 'previsto.xml';
+  FEmissao.SalvarXML(Arquivo);
+  XML := TStringList.Create;
+  try
+    XML.LoadFromFile(Arquivo);
+    AssertTrue('grupo NB01 no XML',
+      Pos('<ICMSPrevistoPagtoAntecip><vICMSPrevisto>3.78</vICMSPrevisto></ICMSPrevistoPagtoAntecip>', XML.Text) > 0);
+  finally
+    XML.Free;
+  end;
+  FEmissao.CarregarXML(Arquivo);
+  AssertTrue('CST lido do XML', FEmissao.NFe.Det[0].Imposto.ICMS.CST = cstICMSPrevisto);
+  AssertEquals('vICMSPrevisto lido do XML', 3.78, FEmissao.NFe.Det[0].Imposto.ICMS.vICMSPrevisto, 0.001);
+end;
+
+procedure TTesteEmissaoNFe.TestICMSPrevistoIndevido;
+begin
+  MontarNotaValida;
+  FEmissao.NFe.Det[0].Imposto.ICMS.CST := cstICMSPrevisto;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('NB01-20', ContemErro(FErros, 'Item 1: ICMS previsto só pode ser informado no pagamento antecipado'));
+
+  FEmissao.NFe.Ide.modelo := MODELO_NFCE;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('NB01-10', ContemErro(FErros, 'Item 1: ICMS previsto no pagamento antecipado não pode ser informado na NFC-e'));
+end;
+
+procedure TTesteEmissaoNFe.TestICMSPrevistoNaoInformado;
+var
+  Nota: TNFe;
+begin
+  MontarNotaValida;
+  Nota := FEmissao.NFe;
+  Nota.Ide.finNFe := fnDebito;
+  Nota.Ide.tpNFDebito := tdPagamentoAntecipado;
+  // NB01-30 entra em vigor em 01/02/2027 na homologação e 01/03/2027 na produção: antes disso é aviso
+  Nota.Ide.dEmi := EncodeDate(2027, 1, 31);
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('aviso antes da vigência', ContemErro(FAvisos, 'Item 1: ICMS previsto no pagamento antecipado não informado'));
+  AssertFalse('sem erro antes da vigência', ContemErro(FErros, 'ICMS previsto no pagamento antecipado não informado'));
+
+  Nota.Ide.dEmi := EncodeDate(2027, 2, 1);
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('erro em homologação', ContemErro(FErros, 'Item 1: ICMS previsto no pagamento antecipado não informado'));
+
+  Nota.Ide.tpAmb := taProducao;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertFalse('produção ainda não exige', ContemErro(FErros, 'ICMS previsto no pagamento antecipado não informado'));
+  Nota.Ide.dEmi := EncodeDate(2027, 3, 1);
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('erro em produção', ContemErro(FErros, 'Item 1: ICMS previsto no pagamento antecipado não informado'));
+end;
+
+procedure TTesteEmissaoNFe.TestCompraGovernamentalIncompleta;
+begin
+  MontarNotaValida;
+  FEmissao.NFe.Ide.gCompraGov.tpOperGov := togRecebimentoPagFornecPosterior;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('ente', ContemErro(FErros, 'Compra governamental: tipo de ente governamental não informado'));
+  AssertTrue('redutor', ContemErro(FErros, 'Compra governamental: percentual de redução'));
+  AssertFalse('operação informada', ContemErro(FErros, 'tipo de operação não informado'));
+
+  FEmissao.NFe.Ide.gCompraGov.tpOperGov := togNenhum;
+  FEmissao.NFe.Ide.gCompraGov.tpEnteGov := tcgUniao;
+  FEmissao.NFe.Ide.gCompraGov.pRedutor := 10;
+  FEmissao.Validar(FErros, FAvisos);
+  AssertTrue('operação', ContemErro(FErros, 'Compra governamental: tipo de operação não informado'));
+end;
+
+procedure TTesteEmissaoNFe.TestCompraGovernamentalNoXML;
+var
+  Nota: TNFe;
+  Arquivo: string;
+  XML: TStringList;
+begin
+  MontarNotaValida;
+  Nota := FEmissao.NFe;
+  Nota.Ide.gCompraGov.tpEnteGov := tcgUniao;
+  Nota.Ide.gCompraGov.pRedutor := 10;
+  Nota.Ide.gCompraGov.tpOperGov := togRecebimentoPagFornecPosterior;
+  // tpOperGov 4 também é cenário do ICMS previsto (NB01)
+  Nota.Det[0].Imposto.ICMS.CST := cstICMSPrevisto;
+  Nota.Det[0].Imposto.ICMS.vICMSPrevisto := 3.78;
+  FEmissao.CalcularItem(Nota.Det[0]);
+  FEmissao.CalcularTotais;
+  Nota.pag[0].vPag := Nota.Total.ICMSTot.vNF;
+  if not FEmissao.Validar(FErros, FAvisos) then
+    Fail('compra governamental deveria ser válida: ' + FErros.Text);
+
+  Arquivo := FPasta + 'compragov.xml';
+  FEmissao.SalvarXML(Arquivo);
+  XML := TStringList.Create;
+  try
+    XML.LoadFromFile(Arquivo);
+    AssertTrue('tpOperGov no XML', Pos('<tpOperGov>4</tpOperGov>', XML.Text) > 0);
+    AssertTrue('grupo NB01 no XML', Pos('<ICMSPrevistoPagtoAntecip>', XML.Text) > 0);
+  finally
+    XML.Free;
+  end;
+  FEmissao.CarregarXML(Arquivo);
+  AssertTrue('ente lido', FEmissao.NFe.Ide.gCompraGov.tpEnteGov = tcgUniao);
+  AssertEquals('redutor lido', 10, FEmissao.NFe.Ide.gCompraGov.pRedutor, 0.0001);
+  AssertTrue('operação lida', FEmissao.NFe.Ide.gCompraGov.tpOperGov = togRecebimentoPagFornecPosterior);
 end;
 
 initialization

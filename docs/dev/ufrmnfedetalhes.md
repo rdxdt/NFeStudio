@@ -58,7 +58,7 @@ aberta logo depois dela, acompanhando o item selecionado em `grdItens`.
 | Destinatário         | Destinatário, Endereço (`DEST_*`)                                                   |
 | Retirada / Entrega   | `RETIRADA_*`, `ENTREGA_*`                                                           |
 | Produtos             | `grdItens` + `pgcItem` com os dados do item selecionado (ver abaixo)               |
-| Totais               | ICMS e Valores (`TOT_*`), ISSQN, Retenções, IS/IBS/CBS, IBS/CBS Monofásico          |
+| Totais               | ICMS e Valores (`TOT_*`, inclusive `TOT_VPRODLIQTOT`), ISSQN, Retenções, IS/IBS/CBS, IBS/CBS Monofásico |
 | Transporte           | Transporte, Transportadora, Veículo, Retenção ICMS, `grdVolumes`                    |
 | Cobrança             | Fatura (`qryNFeFat`), `grdDuplicatas`, `grdPagamentos` (`qryNFePgt`), Troco (`PAG_VTROCO`) |
 | Inf. Adicionais      | Informações complementares e do fisco (`TDBMemo`), Exportação, Compra, Cana, Agro   |
@@ -68,8 +68,8 @@ Abas do item (`pgcItem`), separadas de `grdItens` por `splItens`:
 
 | Aba                    | Grupos                                                                            |
 |------------------------|-----------------------------------------------------------------------------------|
-| Produto                | Produto, Comercial/Tributável, Valores, Observações, DF-e Referenciados (`grdItemDFeRef`), Informações Adicionais (`TDBMemo`) |
-| ICMS                   | ICMS, ICMS ST, FCP, ICMS Monofásico, ICMS UF Destino                              |
+| Produto                | Produto, Comercial/Tributável, Valores (com `VUNCOMLIQ` e `VPRODLIQ`), Observações, DF-e Referenciados (`grdItemDFeRef`), Informações Adicionais (`TDBMemo`) |
+| ICMS                   | ICMS (com `ICMS_VICMSPREVISTO`), ICMS ST, FCP, ICMS Monofásico, ICMS UF Destino   |
 | IPI / II               | IPI, Imposto de Importação                                                        |
 | PIS / COFINS           | PIS, PIS ST, COFINS, COFINS ST                                                    |
 | ISSQN                  | ISSQN                                                                             |
@@ -103,4 +103,5 @@ Uma exceção na impressão da DANFE é registrada com `LogExcecao` (origem `frm
 verifica o carregamento do `.lfm`, os valores exibidos de cabeçalho, item, fatura e memo, as referências de
 DF-e do item (incluídas direto em `NFE_DET_DFEREF`, já que a fixture não as tem), que o form fecha
 somente as queries de detalhe que abriu e que o botão de impressão envia a chave da nota (desabilitado sem
-`OnImprimirDANFE`). Por criar um form, este teste precisa de um display disponível.
+`OnImprimirDANFE`). Os campos da NT 2026.008 (valores líquidos, ICMS previsto e total líquido) são gravados direto
+nas tabelas, já que a fixture é anterior à NT, e conferidos nos edits. Por criar um form, este teste precisa de um display disponível.

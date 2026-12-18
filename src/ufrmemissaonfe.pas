@@ -80,6 +80,13 @@ type
     cbxIdeTpNFDebito: TComboBox;
     lblIdeCMunFGIBS: TLabel;
     speIdeCMunFGIBS: TSpinEdit;
+    grpIdeCompraGov: TGroupBox;
+    lblIdeTpEnteGov: TLabel;
+    cbxIdeTpEnteGov: TComboBox;
+    lblIdePRedutor: TLabel;
+    speIdePRedutor: TFloatSpinEdit;
+    lblIdeTpOperGov: TLabel;
+    cbxIdeTpOperGov: TComboBox;
     tabEmitente: TTabSheet;
     pnlEmitBotoes: TPanel;
     btnEmitRecarregar: TButton;
@@ -192,6 +199,10 @@ type
     speProdVUnCom: TFloatSpinEdit;
     lblProdVProd: TLabel;
     speProdVProd: TFloatSpinEdit;
+    lblProdVUnComLiq: TLabel;
+    speProdVUnComLiq: TFloatSpinEdit;
+    lblProdVProdLiq: TLabel;
+    speProdVProdLiq: TFloatSpinEdit;
     lblProdCBenef: TLabel;
     edtProdCBenef: TEdit;
     lblProdIndTot: TLabel;
@@ -265,6 +276,11 @@ type
     speICMSVICMSDeson: TFloatSpinEdit;
     lblICMSMotDesICMS: TLabel;
     cbxICMSMotDesICMS: TComboBox;
+    grpICMSPrevisto: TGroupBox;
+    lblICMSPrevisto: TLabel;
+    chkICMSPrevisto: TCheckBox;
+    lblICMSVICMSPrevisto: TLabel;
+    speICMSVICMSPrevisto: TFloatSpinEdit;
     tabItemIPI: TTabSheet;
     sbxItemIPI: TScrollBox;
     grpIPI: TGroupBox;
@@ -429,6 +445,8 @@ type
     speTotVOutro: TFloatSpinEdit;
     lblTotVTroco: TLabel;
     speTotVTroco: TFloatSpinEdit;
+    lblTotVProdLiqTot: TLabel;
+    speTotVProdLiqTot: TFloatSpinEdit;
     grpTotaisIBSCBS: TGroupBox;
     lblTotVBCIBSCBS: TLabel;
     speTotVBCIBSCBS: TFloatSpinEdit;
@@ -460,6 +478,7 @@ type
     procedure cbxDestUFChange(Sender: TObject);
     procedure cbxEmitCRTChange(Sender: TObject);
     procedure cbxAjustarTelaChange(Sender: TObject);
+    procedure chkICMSPrevistoChange(Sender: TObject);
     procedure btnEmitRecarregarClick(Sender: TObject);
     procedure btnItemNovoClick(Sender: TObject);
     procedure btnItemExcluirClick(Sender: TObject);
@@ -504,6 +523,7 @@ type
     procedure AtualizarLinhaItem(Index: integer);
     procedure GravarItemAtual;
     procedure AjustarTela;
+    procedure AjustarICMSPrevisto;
     procedure NovaNotaDaConfiguracao;
     procedure LerConfigConsultaCNPJ(Ini: TCustomIniFile);
   public
@@ -915,6 +935,9 @@ begin
   grpIdeContingencia.Enabled := Nota.Ide.tpEmis <> teNormal;
   cbxIdeTpNFCredito.Enabled := Nota.Ide.finNFe = fnCredito;
   cbxIdeTpNFDebito.Enabled := Nota.Ide.finNFe = fnDebito;
+  // redução e tipo de operação só existem com o ente governamental
+  speIdePRedutor.Enabled := Nota.Ide.gCompraGov.tpEnteGov <> tcgNenhum;
+  cbxIdeTpOperGov.Enabled := speIdePRedutor.Enabled;
   edtIntermedCNPJ.Enabled := Nota.Ide.indIntermed = iiOperacaoComIntermediador;
   edtIntermedIdCadIntTran.Enabled := edtIntermedCNPJ.Enabled;
   // na NFC-e o destinatário é só identificado (729, 730); isento não informa IE
@@ -935,11 +958,27 @@ begin
   pgcItem.Enabled := TemItens;
   btnItemExcluir.Enabled := TemItens;
   btnItemCalcular.Enabled := TemItens;
+  AjustarICMSPrevisto;
 
   if Nota.procNFe.nProt <> '' then
     lblSituacao.Caption := Format(MSG_SITUACAO_AUTORIZADA, [Nota.procNFe.nProt])
   else
     lblSituacao.Caption := MSG_SITUACAO_RASCUNHO;
+end;
+
+procedure TfrmEmissaoNFe.AjustarICMSPrevisto;
+var
+  Previsto: Boolean;
+begin
+  Previsto := chkICMSPrevisto.Checked;
+  // NB01 só existe no pagamento antecipado da NF-e; já marcado, fica habilitado para poder desmarcar
+  chkICMSPrevisto.Enabled := Previsto or
+    ((FEmissao.NFe.Ide.modelo = MODELO_NFE) and EhPagamentoAntecipado(FEmissao.NFe));
+  speICMSVICMSPrevisto.Enabled := Previsto;
+  // o grupo NB01 substitui o grupo ICMS do item
+  grpICMS.Enabled := not Previsto;
+  grpICMSST.Enabled := not Previsto;
+  grpICMSOutros.Enabled := not Previsto;
 end;
 
 procedure TfrmEmissaoNFe.CarregarIde(Nota: TNFe);
@@ -968,6 +1007,9 @@ begin
   SelecionarCodigo(cbxIdeTpNFCredito, tpNFCreditoToStr(Nota.Ide.tpNFCredito));
   SelecionarCodigo(cbxIdeTpNFDebito, tpNFDebitoToStr(Nota.Ide.tpNFDebito));
   speIdeCMunFGIBS.Value := Nota.Ide.cMunFGIBS;
+  SelecionarCodigo(cbxIdeTpEnteGov, tpEnteGovToStr(Nota.Ide.gCompraGov.tpEnteGov));
+  speIdePRedutor.Value := Nota.Ide.gCompraGov.pRedutor;
+  SelecionarCodigo(cbxIdeTpOperGov, tpOperGovToStr(Nota.Ide.gCompraGov.tpOperGov));
   edtIntermedCNPJ.Text := FormatarCNPJouCPF(Nota.infIntermed.CNPJ);
 end;
 
@@ -1010,6 +1052,11 @@ begin
   if cbxIdeTpNFDebito.ItemIndex >= 0 then
     Nota.Ide.tpNFDebito := StrTotpNFDebito(CodigoSelecionado(cbxIdeTpNFDebito));
   Nota.Ide.cMunFGIBS := speIdeCMunFGIBS.Value;
+  if cbxIdeTpEnteGov.ItemIndex >= 0 then
+    Nota.Ide.gCompraGov.tpEnteGov := StrTotpEnteGov(CodigoSelecionado(cbxIdeTpEnteGov));
+  Nota.Ide.gCompraGov.pRedutor := speIdePRedutor.Value;
+  if cbxIdeTpOperGov.ItemIndex >= 0 then
+    Nota.Ide.gCompraGov.tpOperGov := StrTotpOperGov(CodigoSelecionado(cbxIdeTpOperGov));
 end;
 
 procedure TfrmEmissaoNFe.CarregarEmit(Nota: TNFe);
@@ -1174,6 +1221,7 @@ begin
   speTotVDesc.Value := Nota.Total.ICMSTot.vDesc;
   speTotVOutro.Value := Nota.Total.ICMSTot.vOutro;
   speTotVTroco.Value := Nota.pag.vTroco;
+  speTotVProdLiqTot.Value := Nota.Total.vProdLiqTot;
   speTotVBCIBSCBS.Value := Nota.Total.IBSCBSTot.vBCIBSCBS;
   speTotVIBS.Value := Nota.Total.IBSCBSTot.gIBS.vIBS;
   speTotVIBSUF.Value := Nota.Total.IBSCBSTot.gIBS.gIBSUFTot.vIBSUF;
@@ -1198,6 +1246,8 @@ begin
     speProdQCom.Value := Det.Prod.qCom;
     speProdVUnCom.Value := Det.Prod.vUnCom;
     speProdVProd.Value := Det.Prod.vProd;
+    speProdVUnComLiq.Value := Det.Prod.vUnComLiq;
+    speProdVProdLiq.Value := Det.Prod.vProdLiq;
     edtProdCBenef.Text := Det.Prod.cBenef;
     chkProdIndTot.Checked := Det.Prod.IndTot = itSomaTotalNFe;
     edtProdCEANTrib.Text := Det.Prod.cEANTrib;
@@ -1259,6 +1309,9 @@ begin
       SelecionarCodigo(cbxICMSMotDesICMS, motDesICMSToStr(Det.Imposto.ICMS.motDesICMS))
     else
       cbxICMSMotDesICMS.ItemIndex := 0;
+    chkICMSPrevisto.Checked := Det.Imposto.ICMS.CST = cstICMSPrevisto;
+    speICMSVICMSPrevisto.Value := Det.Imposto.ICMS.vICMSPrevisto;
+    AjustarICMSPrevisto;
   finally
     FCarregando := Anterior;
   end;
@@ -1278,6 +1331,8 @@ begin
   Det.Prod.qCom := speProdQCom.Value;
   Det.Prod.vUnCom := speProdVUnCom.Value;
   Det.Prod.vProd := speProdVProd.Value;
+  Det.Prod.vUnComLiq := speProdVUnComLiq.Value;
+  Det.Prod.vProdLiq := speProdVProdLiq.Value;
   Det.Prod.cBenef := Trim(edtProdCBenef.Text);
   if chkProdIndTot.Checked then
     Det.Prod.IndTot := itSomaTotalNFe
@@ -1352,6 +1407,21 @@ begin
     Det.Imposto.ICMS.CST := StrToCSTICMS(CodigoSelecionado(cbxICMSCST));
   if CodigoSelecionado(cbxICMSMotDesICMS) <> '' then
     Det.Imposto.ICMS.motDesICMS := StrTomotDesICMS(Ok, CodigoSelecionado(cbxICMSMotDesICMS));
+  // no ACBr o grupo ICMSPrevistoPagtoAntecip (NB01) é indicado pelo CST, que não existe nos combos
+  if chkICMSPrevisto.Checked then
+  begin
+    Det.Imposto.ICMS.CST := cstICMSPrevisto;
+    Det.Imposto.ICMS.vICMSPrevisto := speICMSVICMSPrevisto.Value;
+  end
+  else if Det.Imposto.ICMS.CST = cstICMSPrevisto then
+  begin
+    // desmarcado: volta ao CST padrão do regime, o mesmo do NovoItem
+    if EhSimplesNacional(FEmissao.NFe) then
+      Det.Imposto.ICMS.CST := cstVazio
+    else
+      Det.Imposto.ICMS.CST := cst00;
+    Det.Imposto.ICMS.vICMSPrevisto := 0;
+  end;
 end;
 
 procedure TfrmEmissaoNFe.CarregarGradeItens;
@@ -1727,6 +1797,11 @@ begin
     Exit;
   LerTela;
   AjustarTela;
+end;
+
+procedure TfrmEmissaoNFe.chkICMSPrevistoChange(Sender: TObject);
+begin
+  AjustarICMSPrevisto;
 end;
 
 procedure TfrmEmissaoNFe.btnEmitRecarregarClick(Sender: TObject);

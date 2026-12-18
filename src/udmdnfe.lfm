@@ -2526,6 +2526,17 @@ object dmdNFe: TdmdNFe
       Required = False
       Size = 200
     end
+    object qryNFeCabTOT_VPRODLIQTOT: TZDoubleField
+      FieldKind = fkData
+      FieldName = 'TOT_VPRODLIQTOT'
+      Index = 243
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      DisplayFormat = '"R$ "#,##0.00'
+      EditFormat = '0.00'
+    end
   end
   object qryNFeDet: TZQuery
     Connection = frmMain.ZConnection1
@@ -5741,6 +5752,39 @@ object dmdNFe: TdmdNFe
       DisplayFormat = '"R$ "#,##0.00'
       EditFormat = '0.00'
     end
+    object qryNFeDetVUNCOMLIQ: TZDoubleField
+      FieldKind = fkData
+      FieldName = 'VUNCOMLIQ'
+      Index = 301
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      DisplayFormat = '"R$ "#,##0.00########'
+      EditFormat = '0.00########'
+    end
+    object qryNFeDetVPRODLIQ: TZDoubleField
+      FieldKind = fkData
+      FieldName = 'VPRODLIQ'
+      Index = 302
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      DisplayFormat = '"R$ "#,##0.00'
+      EditFormat = '0.00'
+    end
+    object qryNFeDetICMS_VICMSPREVISTO: TZDoubleField
+      FieldKind = fkData
+      FieldName = 'ICMS_VICMSPREVISTO'
+      Index = 303
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      DisplayFormat = '"R$ "#,##0.00'
+      EditFormat = '0.00'
+    end
   end
   object qryNFePgt: TZQuery
     Connection = frmMain.ZConnection1
@@ -6355,7 +6399,7 @@ object dmdNFe: TdmdNFe
       '  AGRO_UFGUIA, AGRO_TPGUIA, AGRO_SERIEGUIA, AGRO_NGUIA, SUPL_QRCODE, SUPL_URLCHAVE,'
       '  RESPTEC_CNPJ, RESPTEC_XCONTATO, RESPTEC_EMAIL, RESPTEC_FONE, RESPTEC_IDCSRT, RESPTEC_HASHCSRT,'
       '  PROT_TPAMB, PROT_VERAPLIC, PROT_DHRECBTO, PROT_NPROT, PROT_DIGVAL, PROT_CSTAT,'
-      '  PROT_XMOTIVO, PROT_CMSG, PROT_XMSG, XML'
+      '  PROT_XMOTIVO, PROT_CMSG, PROT_XMSG, XML, TOT_VPRODLIQTOT'
       ') VALUES ('
       '  :CHNFE, :VERSAO, :IDE_CUF, :IDE_CNF, :IDE_NATOP, :IDE_INDPAG,'
       '  :IDE_MOD, :IDE_SERIE, :IDE_NNF, :IDE_DHEMI, :IDE_DHSAIENT, :IDE_HSAIENT,'
@@ -6397,7 +6441,7 @@ object dmdNFe: TdmdNFe
       '  :AGRO_UFGUIA, :AGRO_TPGUIA, :AGRO_SERIEGUIA, :AGRO_NGUIA, :SUPL_QRCODE, :SUPL_URLCHAVE,'
       '  :RESPTEC_CNPJ, :RESPTEC_XCONTATO, :RESPTEC_EMAIL, :RESPTEC_FONE, :RESPTEC_IDCSRT, :RESPTEC_HASHCSRT,'
       '  :PROT_TPAMB, :PROT_VERAPLIC, :PROT_DHRECBTO, :PROT_NPROT, :PROT_DIGVAL, :PROT_CSTAT,'
-      '  :PROT_XMOTIVO, :PROT_CMSG, :PROT_XMSG, :XML'
+      '  :PROT_XMOTIVO, :PROT_CMSG, :PROT_XMSG, :XML, :TOT_VPRODLIQTOT'
       ')'
     )
     Params = <
@@ -7620,6 +7664,11 @@ object dmdNFe: TdmdNFe
         DataType = ftMemo
         Name = 'XML'
         ParamType = ptInput
+      end
+      item
+        DataType = ftFloat
+        Name = 'TOT_VPRODLIQTOT'
+        ParamType = ptInput
       end>
     Left = 32
     Top = 160
@@ -7693,7 +7742,7 @@ object dmdNFe: TdmdNFe
       '  MONO_VCBSMONORET, MONO_PDIFIBS, MONO_VIBSMONODIF, MONO_PDIFCBS, MONO_VCBSMONODIF, MONO_VTOTIBSMONOITEM,'
       '  MONO_VTOTCBSMONOITEM, TRANSFCRED_VIBS, TRANSFCRED_VCBS, CREDPRESIBSZFM_TPCREDPRESIBSZFM, CREDPRESIBSZFM_VCREDPRESIBSZFM, PDEVOL,'
       '  VIPIDEVOL, INFADPROD, OBSCONT_XCAMPO, OBSCONT_XTEXTO, OBSFISCO_XCAMPO, OBSFISCO_XTEXTO,'
-      '  VITEM'
+      '  VITEM, VUNCOMLIQ, VPRODLIQ, ICMS_VICMSPREVISTO'
       ') VALUES ('
       '  :CHNFE, :NITEM, :CPROD, :CEAN, :CBARRA, :XPROD,'
       '  :NCM, :EXTIPI, :CFOP, :UCOM, :QCOM, :VUNCOM,'
@@ -7745,7 +7794,7 @@ object dmdNFe: TdmdNFe
       '  :MONO_VCBSMONORET, :MONO_PDIFIBS, :MONO_VIBSMONODIF, :MONO_PDIFCBS, :MONO_VCBSMONODIF, :MONO_VTOTIBSMONOITEM,'
       '  :MONO_VTOTCBSMONOITEM, :TRANSFCRED_VIBS, :TRANSFCRED_VCBS, :CREDPRESIBSZFM_TPCREDPRESIBSZFM, :CREDPRESIBSZFM_VCREDPRESIBSZFM, :PDEVOL,'
       '  :VIPIDEVOL, :INFADPROD, :OBSCONT_XCAMPO, :OBSCONT_XTEXTO, :OBSFISCO_XCAMPO, :OBSFISCO_XTEXTO,'
-      '  :VITEM'
+      '  :VITEM, :VUNCOMLIQ, :VPRODLIQ, :ICMS_VICMSPREVISTO'
       ')'
     )
     Params = <
@@ -9253,6 +9302,21 @@ object dmdNFe: TdmdNFe
         DataType = ftFloat
         Name = 'VITEM'
         ParamType = ptInput
+      end
+      item
+        DataType = ftFloat
+        Name = 'VUNCOMLIQ'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftFloat
+        Name = 'VPRODLIQ'
+        ParamType = ptInput
+      end
+      item
+        DataType = ftFloat
+        Name = 'ICMS_VICMSPREVISTO'
+        ParamType = ptInput
       end>
     Left = 120
     Top = 160
@@ -9759,6 +9823,7 @@ object dmdNFe: TdmdNFe
       '  TOT_QBCMONORETEN NUMERIC(15,4),'
       '  TOT_QBCMONORET NUMERIC(15,4),'
       '  TOT_VNFTOT NUMERIC(15,2),'
+      '  TOT_VPRODLIQTOT NUMERIC(15,2),'
       '  ISSQNTOT_VSERV NUMERIC(15,2),'
       '  ISSQNTOT_VBC NUMERIC(15,2),'
       '  ISSQNTOT_VISS NUMERIC(15,2),'
@@ -9879,6 +9944,8 @@ object dmdNFe: TdmdNFe
       '  QCOM NUMERIC(15,4),'
       '  VUNCOM NUMERIC(21,10),'
       '  VPROD NUMERIC(15,2),'
+      '  VUNCOMLIQ NUMERIC(21,10),'
+      '  VPRODLIQ NUMERIC(15,2),'
       '  CEANTRIB VARCHAR(14),'
       '  CBARRATRIB VARCHAR(30),'
       '  UTRIB VARCHAR(6),'
@@ -9975,6 +10042,7 @@ object dmdNFe: TdmdNFe
       '  ICMS_VBCSTDEST NUMERIC(15,2),'
       '  ICMS_VICMSSTDEST NUMERIC(15,2),'
       '  ICMS_VICMSDESON NUMERIC(15,2),'
+      '  ICMS_VICMSPREVISTO NUMERIC(15,2),'
       '  ICMS_VICMSOP NUMERIC(15,2),'
       '  ICMS_PDIF NUMERIC(7,4),'
       '  ICMS_VICMSDIF NUMERIC(15,2),'

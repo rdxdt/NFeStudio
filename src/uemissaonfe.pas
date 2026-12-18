@@ -26,10 +26,13 @@ type
     function GetNFe: TNFe;
     procedure VerificarACBrNFe;
     procedure ValidarIdentificacao(Erros: TStrings);
+    procedure ValidarCompraGovernamental(Erros: TStrings);
     procedure ValidarEmitente(Erros: TStrings);
     procedure ValidarDestinatario(Erros: TStrings);
     procedure ValidarItens(Erros, Avisos: TStrings);
     procedure ValidarPagamentos(Erros: TStrings);
+    procedure ValidarValorLiquido(Erros: TStrings);
+    procedure ValidarICMSPrevisto(Erros, Avisos: TStrings);
     procedure ValidarRegrasACBr(Erros: TStrings);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -60,6 +63,7 @@ const
 
 function EhCFOPDevolucao(const CFOP: string): Boolean;
 function EhSimplesNacional(NFe: TNFe): Boolean;
+function EhPagamentoAntecipado(NFe: TNFe): Boolean;
 
 implementation
 
@@ -76,6 +80,8 @@ const
   NOME_PAIS_BRASIL = 'BRASIL';
   SEM_GTIN = 'SEM GTIN';
   MAX_ITENS = 990;
+  // NT 2026.008, regra I11c-20: diferença aceita entre vProdLiq e vUnComLiq x qCom
+  TOLERANCIA_VALOR_LIQUIDO = 0.01;
   // CFOP de devolução de mercadoria; usada só para aviso, pois a lista varia com a legislação
   CFOPS_DEVOLUCAO: array[0..85] of string = (
     '1201', '1202', '1203', '1204', '1208', '1209', '1410', '1411', '1503', '1504',
@@ -102,6 +108,38 @@ end;
 function EhSimplesNacional(NFe: TNFe): Boolean;
 begin
   Result := NFe.Emit.CRT in [crtSimplesNacional, crtSimplesExcessoReceita, crtMEI];
+end;
+
+function EhPagamentoAntecipado(NFe: TNFe): Boolean;
+begin
+  // NT 2026.008, grupo NB01: débito 06 - Pagamento antecipado ou tpOperGov 4 - Recebimento com fornecimento posterior
+  Result := (NFe.Ide.tpNFDebito = tdPagamentoAntecipado) or
+    (NFe.Ide.gCompraGov.tpOperGov = togRecebimentoPagFornecPosterior);
+end;
+
+// NT 2026.008, regra NB01-30: em vigor a partir de 01/02/2027 na homologação e 01/03/2027 na produção
+function ExigeICMSPrevisto(NFe: TNFe): Boolean;
+begin
+  if NFe.Ide.tpAmb = taProducao then
+    Result := NFe.Ide.dEmi >= EncodeDate(2027, 3, 1)
+  else
+    Result := NFe.Ide.dEmi >= EncodeDate(2027, 2, 1);
+end;
+
+// o grupo ICMSPrevistoPagtoAntecip só tem vICMSPrevisto: os demais valores do ICMS não vão ao XML
+procedure ZerarValoresICMS(ICMS: TICMS);
+begin
+  ICMS.vBC := 0;
+  ICMS.vICMS := 0;
+  ICMS.vBCFCP := 0;
+  ICMS.vFCP := 0;
+  ICMS.vBCST := 0;
+  ICMS.vICMSST := 0;
+  ICMS.vBCFCPST := 0;
+  ICMS.vFCPST := 0;
+  ICMS.vFCPSTRet := 0;
+  ICMS.vCredICMSSN := 0;
+  ICMS.vICMSDeson := 0;
 end;
 
 function Arredondar(Valor: Double): Currency;
@@ -381,6 +419,9 @@ begin
   // nota complementar de valor pode ter quantidade zero: mantém o vProd informado
   if (Prod.qCom > 0) and (Prod.vUnCom > 0) then
     Prod.vProd := Arredondar(Prod.qCom * Prod.vUnCom);
+  // NT 2026.008: o valor líquido (sem tributos) é opcional e parte do unitário líquido informado
+  if (Prod.qCom > 0) and (Prod.vUnComLiq > 0) then
+    Prod.vProdLiq := Arredondar(Prod.qCom * Prod.vUnComLiq);
   // sem unidade tributável distinta, os dados tributáveis repetem os comerciais (rejeição 630)
   if (Prod.uTrib = '') or (Prod.uTrib = Prod.uCom) then
   begin
@@ -402,6 +443,13 @@ begin
   begin
     TributaICMS := ICMS.CST in [cst00, cst10, cst20, cst51, cst70, cst90];
     TributaST := ICMS.CST in [cst10, cst30, cst70, cst90];
+  end;
+
+  if ICMS.CST = cstICMSPrevisto then
+  begin
+    TributaICMS := False;
+    TributaST := False;
+    ZerarValoresICMS(ICMS);
   end;
 
   if TributaICMS and (ICMS.pICMS > 0) then
@@ -457,6 +505,7 @@ var
   Det: TDetCollectionItem;
   I: integer;
   vBCIBSCBS, vIBSUF, vIBSMun, vCBS, TotalPago: Double;
+  TotalLiquido: Currency;
 begin
   Nota := NFe;
   Tot := Nota.Total.ICMSTot;
@@ -483,6 +532,7 @@ begin
   vIBSUF := 0;
   vIBSMun := 0;
   vCBS := 0;
+  TotalLiquido := 0;
   // mesmas regras de soma do ValidarRegrasdeNegocios do ACBr (rejeições 531 a 610)
   for I := 0 to Nota.Det.Count - 1 do
   begin
@@ -502,6 +552,8 @@ begin
     vIBSUF := vIBSUF + Det.Imposto.IBSCBS.gIBSCBS.gIBSUF.vIBSUF;
     vIBSMun := vIBSMun + Det.Imposto.IBSCBS.gIBSCBS.gIBSMun.vIBSMun;
     vCBS := vCBS + Det.Imposto.IBSCBS.gIBSCBS.gCBS.vCBS;
+    // regra W01a-20: soma o vProdLiq de todos os itens, sem considerar o indTot
+    TotalLiquido := TotalLiquido + Det.Prod.vProdLiq;
     if Det.Prod.IndTot = itSomaTotalNFe then
     begin
       Tot.vBC := Tot.vBC + Det.Imposto.ICMS.vBC;
@@ -522,6 +574,7 @@ begin
   Nota.Total.IBSCBSTot.gIBS.gIBSMunTot.vIBSMun := vIBSMun;
   Nota.Total.IBSCBSTot.gIBS.vIBS := vIBSUF + vIBSMun;
   Nota.Total.IBSCBSTot.gCBS.vCBS := vCBS;
+  Nota.Total.vProdLiqTot := TotalLiquido;
 
   // troco: o que exceder o total da nota
   if Nota.Ide.finNFe = fnNormal then
@@ -605,6 +658,25 @@ begin
     AdicionarErro(Erros, GRUPO, 'nota de crédito sem o tipo de crédito');
   if (Ide.finNFe in [fnCredito, fnDebito]) and (Ide.modelo = MODELO_NFCE) then
     AdicionarErro(Erros, GRUPO, 'notas de crédito e débito são exclusivas da NF-e');
+end;
+
+procedure TEmissaoNFe.ValidarCompraGovernamental(Erros: TStrings);
+const
+  GRUPO = 'Compra governamental';
+var
+  CompraGov: TgCompraGov;
+begin
+  CompraGov := NFe.Ide.gCompraGov;
+  if (CompraGov.tpEnteGov = tcgNenhum) and (CompraGov.pRedutor = 0) and (CompraGov.tpOperGov = togNenhum) then
+    Exit;
+  // o grupo gCompraGov tem as três tags obrigatórias
+  if CompraGov.tpEnteGov = tcgNenhum then
+    AdicionarErro(Erros, GRUPO, 'tipo de ente governamental não informado');
+  if CompraGov.tpOperGov = togNenhum then
+    AdicionarErro(Erros, GRUPO, 'tipo de operação não informado');
+  // o ACBr só gera o grupo com pRedutor maior que zero; sem ele o tpOperGov não chega ao XML
+  if (CompraGov.pRedutor <= 0) or (CompraGov.pRedutor > 100) then
+    AdicionarErro(Erros, GRUPO, 'percentual de redução da alíquota deve ser maior que 0 e até 100');
 end;
 
 procedure TEmissaoNFe.ValidarEmitente(Erros: TStrings);
@@ -753,6 +825,77 @@ begin
   end;
 end;
 
+procedure TEmissaoNFe.ValidarValorLiquido(Erros: TStrings);
+const
+  GRUPO_TOTAIS = 'Totais';
+var
+  Nota: TNFe;
+  Prod: TProd;
+  I: integer;
+  Grupo: string;
+  TotalLiquido: Currency;
+  InformadoNoItem: Boolean;
+begin
+  // NT 2026.008: o ACBr gera as tags e não valida estas regras
+  Nota := NFe;
+  TotalLiquido := 0;
+  InformadoNoItem := False;
+  for I := 0 to Nota.Det.Count - 1 do
+  begin
+    Prod := Nota.Det[I].Prod;
+    Grupo := Format('Item %d', [I + 1]);
+    TotalLiquido := TotalLiquido + Prod.vProdLiq;
+    // o ACBr só gera cada tag com valor, e a sequência I11a exige vUnComLiq e vProdLiq juntos (schema)
+    if (Prod.vUnComLiq <> 0) <> (Prod.vProdLiq <> 0) then
+      AdicionarErro(Erros, Grupo, 'informe o valor unitário líquido e o valor líquido juntos');
+    if Prod.vProdLiq = 0 then
+      Continue;
+    InformadoNoItem := True;
+    // I11c-20 (rejeição 1279)
+    if (Nota.Ide.finNFe = fnNormal) and
+       (CompareValue(Abs(Prod.vProdLiq - Prod.vUnComLiq * Prod.qCom), TOLERANCIA_VALOR_LIQUIDO, 1E-6) > 0) then
+      AdicionarErro(Erros, Grupo, 'valor líquido difere de quantidade × valor unitário líquido');
+  end;
+  // W01a-10 (rejeição 1282) e W01a-20 (rejeição 1283)
+  if InformadoNoItem and (Nota.Total.vProdLiqTot = 0) then
+    AdicionarErro(Erros, GRUPO_TOTAIS, 'total líquido dos produtos não informado')
+  else if (Nota.Total.vProdLiqTot <> 0) and (Arredondar(Nota.Total.vProdLiqTot) <> TotalLiquido) then
+    AdicionarErro(Erros, GRUPO_TOTAIS, 'total líquido dos produtos difere da soma dos valores líquidos dos itens');
+end;
+
+procedure TEmissaoNFe.ValidarICMSPrevisto(Erros, Avisos: TStrings);
+var
+  Nota: TNFe;
+  I: integer;
+  Grupo: string;
+  Previsto, Antecipado: Boolean;
+begin
+  // NT 2026.008, grupo NB01 (ICMSPrevistoPagtoAntecip), indicado no ACBr pelo CST cstICMSPrevisto
+  Nota := NFe;
+  Antecipado := EhPagamentoAntecipado(Nota);
+  for I := 0 to Nota.Det.Count - 1 do
+  begin
+    Grupo := Format('Item %d', [I + 1]);
+    Previsto := Nota.Det[I].Imposto.ICMS.CST = cstICMSPrevisto;
+    // NB01-10 (rejeição 1280)
+    if Previsto and (Nota.Ide.modelo = MODELO_NFCE) then
+      AdicionarErro(Erros, Grupo, 'ICMS previsto no pagamento antecipado não pode ser informado na NFC-e')
+    // NB01-20 (rejeição 1280)
+    else if Previsto and not Antecipado then
+      AdicionarErro(Erros, Grupo, 'ICMS previsto só pode ser informado no pagamento antecipado ' +
+        '(débito 06 ou operação governamental 4)')
+    // NB01-30 (rejeição 1281): até entrar em vigor, só avisa
+    else if (not Previsto) and Antecipado and (Nota.Ide.modelo = MODELO_NFE) then
+    begin
+      if ExigeICMSPrevisto(Nota) then
+        AdicionarErro(Erros, Grupo, 'ICMS previsto no pagamento antecipado não informado')
+      else
+        AdicionarErro(Avisos, Grupo, 'ICMS previsto no pagamento antecipado não informado ' +
+          '(obrigatório a partir de 01/02/2027 na homologação e 01/03/2027 na produção)');
+    end;
+  end;
+end;
+
 procedure TEmissaoNFe.ValidarRegrasACBr(Erros: TStrings);
 var
   Nota: NotaFiscal;
@@ -785,10 +928,13 @@ begin
   Erros.Clear;
   Avisos.Clear;
   ValidarIdentificacao(Erros);
+  ValidarCompraGovernamental(Erros);
   ValidarEmitente(Erros);
   ValidarDestinatario(Erros);
   ValidarItens(Erros, Avisos);
   ValidarPagamentos(Erros);
+  ValidarValorLiquido(Erros);
+  ValidarICMSPrevisto(Erros, Avisos);
   ValidarRegrasACBr(Erros);
   Result := Erros.Count = 0;
   LogVerboso(ORIGEM_LOG, Format('Validação da nota: %d erro(s), %d aviso(s)', [Erros.Count, Avisos.Count]));

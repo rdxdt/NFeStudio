@@ -52,15 +52,15 @@ emissão.
 
 | Aba | Conteúdo |
 |-----|----------|
-| Identificação | Modelo, série, número, código numérico (0 = automático), natureza, datas, tipo, finalidade, destino, consumidor final, presença, DANFE, tipo de emissão, ambiente, município do fato gerador; contingência; intermediador; tipo de nota de crédito/débito e município do IBS (reforma tributária) |
+| Identificação | Modelo, série, número, código numérico (0 = automático), natureza, datas, tipo, finalidade, destino, consumidor final, presença, DANFE, tipo de emissão, ambiente, município do fato gerador; contingência; intermediador; tipo de nota de crédito/débito e município do IBS (reforma tributária); compra governamental (tipo de ente, percentual de redução e tipo de operação, `Ide.gCompraGov`) |
 | Emitente | Identificação, CRT e endereço; botão **Recarregar dados da configuração** (`PreencherEmitente`) |
 | Destinatário | Identificação (CNPJ/CPF ou estrangeiro, indicador de IE, IE, SUFRAMA, IM, e-mail) e endereço |
-| Itens | Grade de itens (`grdItens`, somente leitura), botões novo/excluir/calcular e o editor do item selecionado em abas: Produto, ICMS (com ST, crédito do Simples e desoneração), IPI, PIS/COFINS, IBS/CBS e Devolução |
+| Itens | Grade de itens (`grdItens`, somente leitura), botões novo/excluir/calcular e o editor do item selecionado em abas: Produto (com valor unitário líquido e valor líquido, NT 2026.008), ICMS (com ST, crédito do Simples, desoneração e ICMS previsto no pagamento antecipado), IPI, PIS/COFINS, IBS/CBS e Devolução |
 | Transporte | Modalidade do frete, transportadora, veículo e volumes (`grdVolumes`) |
 | Pagamento e cobrança | Pagamentos (`grdPagamentos`), fatura e duplicatas (`grdDuplicatas`) |
 | Referências | Documentos referenciados (`grdReferencias`): NF-e/NFC-e, CT-e, NF modelo 1/1A, NF de produtor e cupom fiscal |
 | Informações adicionais | Informações ao Fisco e complementares |
-| Totais | Totais calculados (somente leitura), recalculados ao abrir a aba |
+| Totais | Totais calculados (somente leitura), recalculados ao abrir a aba, inclusive o total líquido dos produtos (`vProdLiqTot`) |
 | Validação | Erros e avisos da última validação |
 
 ### Combos e grades com códigos
@@ -93,7 +93,20 @@ tipo é tratada como NF-e/NFC-e.
 | Finalidade (`cbxIdeFinNFeChange`) | `AplicarRegrasFinalidade`; em complementar e devolução abre a aba Referências |
 | UF do destinatário (`cbxDestUFChange`) | `DefinirDestinoOperacao` |
 | CRT (`cbxEmitCRTChange`) | Alterna CST/CSOSN e campos do crédito do Simples |
-| Tipo de emissão, intermediador e indicador de IE (`cbxAjustarTelaChange`) | Habilita contingência, dados do intermediador e IE do destinatário |
+| Tipo de emissão, intermediador, indicador de IE, tipo de débito, ente governamental e tipo de operação governamental (`cbxAjustarTelaChange`) | Habilita contingência, dados do intermediador, IE do destinatário, redução e tipo de operação da compra governamental (só com o ente informado) e o ICMS previsto |
+| ICMS previsto (`chkICMSPrevistoChange`) | `AjustarICMSPrevisto` |
+
+### ICMS previsto no pagamento antecipado (NT 2026.008)
+
+O grupo **Pagamento antecipado** da aba ICMS do item tem `chkICMSPrevisto` e o valor `speICMSVICMSPrevisto`. No ACBr
+o grupo `ICMSPrevistoPagtoAntecip` é indicado pelo CST `cstICMSPrevisto`, que não está nos combos de CST/CSOSN:
+
+- `CarregarItem` marca a caixa quando o CST do item é `cstICMSPrevisto`.
+- `LerItem`, com a caixa marcada, grava `CST = cstICMSPrevisto` e `vICMSPrevisto` (vale nos dois regimes). Desmarcada
+  em um item que tinha o grupo, volta ao CST padrão do regime (`cst00` no normal, vazio no Simples) e zera o valor.
+- `AjustarICMSPrevisto` (chamado por `AjustarTela`, `CarregarItem` e pela caixa) só habilita a caixa na NF-e com
+  `EhPagamentoAntecipado` (débito 06 ou tipo de operação governamental 4), ou se já estiver marcada, para poder desmarcar. Marcada, desabilita os grupos
+  ICMS, ICMS-ST e Simples/desoneração, que o grupo NB01 substitui.
 
 `AjustarTela` também esconde, na NFC-e, a aba Referências e a aba IPI do item, e desabilita fatura, duplicatas, IE e
 SUFRAMA do destinatário e IE-ST do emitente. A aba Devolução do item só aparece na finalidade 4. O editor de item só
@@ -144,7 +157,10 @@ da emissão não são tratadas no form e chegam ao handler global da [ulog](ulog
 de código e de valor, emitente na abertura, troca para NFC-e e de volta, devolução (pagamento 90 e aba de referências),
 itens (novo, cálculo, troca de linha, exclusão e renumeração), CST/CSOSN conforme o regime, grades ↔ nota
 (referência, duplicata, volume e cartão), XML salvo e reaberto pela tela, validação de nota incompleta, destino da
-operação pela UF, conversão de sigla da UF em índice (`IndiceDaUF`) e configuração do `ACBrConsultaCNPJ1` pelo INI.
+operação pela UF, conversão de sigla da UF em índice (`IndiceDaUF`), configuração do `ACBrConsultaCNPJ1` pelo INI,
+valor líquido do item e total líquido, e ICMS previsto (habilitação pelo débito 06, gravação, recarga e retorno ao
+CST do regime), e compra governamental (habilitação pelo ente, gravação, recarga e o tipo de operação 4 liberando o
+ICMS previsto).
 
 O `.lfm` e as declarações dos campos simples foram gerados a partir de uma especificação. Ao incluir um campo, siga o
 padrão de um grupo existente: par `lbl`/controle no `TGroupBox` com `ChildSizing` de 4 controles por linha, mais a

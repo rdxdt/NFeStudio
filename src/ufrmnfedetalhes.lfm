@@ -2894,6 +2894,38 @@ object frmNFeDetalhes: TfrmNFeDetalhes
                 MaxLength = 0
                 TabOrder = 8
               end
+              object lblItemVuncomliq: TLabel
+                Alignment = taRightJustify
+                Caption = 'Vl. Unit. L'#237'quido'
+                FocusControl = edtItemVuncomliq
+                Layout = tlCenter
+                ParentColor = False
+              end
+              object edtItemVuncomliq: TDBEdit
+                Width = 160
+                DataField = 'VUNCOMLIQ'
+                DataSource = dtsNFeDet
+                ReadOnly = True
+                Constraints.MinWidth = 160
+                MaxLength = 0
+                TabOrder = 9
+              end
+              object lblItemVprodliq: TLabel
+                Alignment = taRightJustify
+                Caption = 'Valor L'#237'quido'
+                FocusControl = edtItemVprodliq
+                Layout = tlCenter
+                ParentColor = False
+              end
+              object edtItemVprodliq: TDBEdit
+                Width = 160
+                DataField = 'VPRODLIQ'
+                DataSource = dtsNFeDet
+                ReadOnly = True
+                Constraints.MinWidth = 160
+                MaxLength = 0
+                TabOrder = 10
+              end
             end
             object grpItemObservacoes: TGroupBox
               Top = 30
@@ -3355,6 +3387,22 @@ object frmNFeDetalhes: TfrmNFeDetalhes
                 Constraints.MinWidth = 130
                 MaxLength = 0
                 TabOrder = 18
+              end
+              object lblItemIcmsVicmsprevisto: TLabel
+                Alignment = taRightJustify
+                Caption = 'ICMS Previsto'
+                FocusControl = edtItemIcmsVicmsprevisto
+                Layout = tlCenter
+                ParentColor = False
+              end
+              object edtItemIcmsVicmsprevisto: TDBEdit
+                Width = 130
+                DataField = 'ICMS_VICMSPREVISTO'
+                DataSource = dtsNFeDet
+                ReadOnly = True
+                Constraints.MinWidth = 130
+                MaxLength = 0
+                TabOrder = 19
               end
             end
             object grpItemICMSST: TGroupBox
@@ -8117,6 +8165,22 @@ object frmNFeDetalhes: TfrmNFeDetalhes
             Constraints.MinWidth = 140
             MaxLength = 0
             TabOrder = 29
+          end
+          object lblTotVprodliqtot: TLabel
+            Alignment = taRightJustify
+            Caption = 'Total L'#237'quido'
+            FocusControl = edtTotVprodliqtot
+            Layout = tlCenter
+            ParentColor = False
+          end
+          object edtTotVprodliqtot: TDBEdit
+            Width = 140
+            DataField = 'TOT_VPRODLIQTOT'
+            DataSource = dmdNFe.dtsNFeCab
+            ReadOnly = True
+            Constraints.MinWidth = 140
+            MaxLength = 0
+            TabOrder = 30
           end
         end
         object grpTotISSQN: TGroupBox

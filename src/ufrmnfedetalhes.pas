@@ -361,6 +361,10 @@ type
     lblItemPdevol: TLabel;
     edtItemVipidevol: TDBEdit;
     lblItemVipidevol: TLabel;
+    edtItemVuncomliq: TDBEdit;
+    lblItemVuncomliq: TLabel;
+    edtItemVprodliq: TDBEdit;
+    lblItemVprodliq: TLabel;
     grpItemObservacoes: TGroupBox;
     edtItemObscontXcampo: TDBEdit;
     lblItemObscontXcampo: TLabel;
@@ -415,6 +419,8 @@ type
     lblItemIcmsPbcop: TLabel;
     edtItemIcmsUfst: TDBEdit;
     lblItemIcmsUfst: TLabel;
+    edtItemIcmsVicmsprevisto: TDBEdit;
+    lblItemIcmsVicmsprevisto: TLabel;
     grpItemICMSST: TGroupBox;
     edtItemIcmsModbcst: TDBEdit;
     lblItemIcmsModbcst: TLabel;
@@ -995,6 +1001,8 @@ type
     lblTotVnf: TLabel;
     edtTotVnftot: TDBEdit;
     lblTotVnftot: TLabel;
+    edtTotVprodliqtot: TDBEdit;
+    lblTotVprodliqtot: TLabel;
     grpTotISSQN: TGroupBox;
     edtIssqntotVserv: TDBEdit;
     lblIssqntotVserv: TLabel;

@@ -580,6 +580,7 @@ begin
   AtribuirNumero(Q, 'TOT_QBCMONORETEN', NFe.Total.ICMSTot.qBCMonoReten);
   AtribuirNumero(Q, 'TOT_QBCMONORET', NFe.Total.ICMSTot.qBCMonoRet);
   AtribuirNumero(Q, 'TOT_VNFTOT', NFe.Total.vNFTot);
+  AtribuirNumero(Q, 'TOT_VPRODLIQTOT', NFe.Total.vProdLiqTot);
   AtribuirNumero(Q, 'ISSQNTOT_VSERV', NFe.Total.ISSQNtot.vServ);
   AtribuirNumero(Q, 'ISSQNTOT_VBC', NFe.Total.ISSQNtot.vBC);
   AtribuirNumero(Q, 'ISSQNTOT_VISS', NFe.Total.ISSQNtot.vISS);
@@ -724,6 +725,8 @@ begin
     AtribuirNumero(Q, 'QCOM', Det.Prod.qCom);
     AtribuirNumero(Q, 'VUNCOM', Det.Prod.vUnCom);
     AtribuirNumero(Q, 'VPROD', Det.Prod.vProd);
+    AtribuirNumero(Q, 'VUNCOMLIQ', Det.Prod.vUnComLiq);
+    AtribuirNumero(Q, 'VPRODLIQ', Det.Prod.vProdLiq);
     AtribuirTexto(Q, 'CEANTRIB', Det.Prod.cEANTrib);
     AtribuirTexto(Q, 'CBARRATRIB', Det.Prod.cBarraTrib);
     AtribuirTexto(Q, 'UTRIB', Det.Prod.uTrib);
@@ -808,6 +811,9 @@ begin
       AtribuirTexto(Q, 'ICMS_CST', CSTICMSToStr(Det.Imposto.ICMS.CST))
     else
       AtribuirTexto(Q, 'ICMS_CSOSN', CSOSNIcmsToStr(Det.Imposto.ICMS.CSOSN));
+    // o grupo ICMSPrevistoPagtoAntecip (NT 2026.008) existe em qualquer regime; o ACBr o indica com o CST "IP"
+    if Det.Imposto.ICMS.CST = cstICMSPrevisto then
+      AtribuirTexto(Q, 'ICMS_CST', CSTICMSToStr(Det.Imposto.ICMS.CST));
     AtribuirTexto(Q, 'ICMS_MODBC', modBCToStr(Det.Imposto.ICMS.modBC));
     AtribuirNumero(Q, 'ICMS_PREDBC', Det.Imposto.ICMS.pRedBC);
     AtribuirNumero(Q, 'ICMS_VBC', Det.Imposto.ICMS.vBC);
@@ -832,6 +838,7 @@ begin
     AtribuirNumero(Q, 'ICMS_VBCSTDEST', Det.Imposto.ICMS.vBCSTDest);
     AtribuirNumero(Q, 'ICMS_VICMSSTDEST', Det.Imposto.ICMS.vICMSSTDest);
     AtribuirNumero(Q, 'ICMS_VICMSDESON', Det.Imposto.ICMS.vICMSDeson);
+    AtribuirNumero(Q, 'ICMS_VICMSPREVISTO', Det.Imposto.ICMS.vICMSPrevisto);
     AtribuirNumero(Q, 'ICMS_VICMSOP', Det.Imposto.ICMS.vICMSOp);
     AtribuirNumero(Q, 'ICMS_PDIF', Det.Imposto.ICMS.pDif);
     AtribuirNumero(Q, 'ICMS_VICMSDIF', Det.Imposto.ICMS.vICMSDif);

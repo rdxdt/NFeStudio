@@ -33,12 +33,16 @@ type
     procedure TestValidarNotaIncompleta;
     procedure TestUFDestinoDefineOperacao;
     procedure TestIniciarConfiguraConsultaCNPJ;
+    procedure TestValorLiquido;
+    procedure TestICMSPrevisto;
+    procedure TestCompraGovernamental;
   end;
 
 implementation
 
 uses
-  Forms, FileUtil, ACBrNFe.Classes, pcnConversao, pcnConversaoNFe, uemissaonfe, ACBrConsultaCNPJ, synacode;
+  Forms, FileUtil, ACBrNFe.Classes, pcnConversao, pcnConversaoNFe, ACBrDFe.Conversao, uemissaonfe, ACBrConsultaCNPJ,
+  synacode;
 
 const
   SECAO = 'Emitente';
@@ -331,6 +335,75 @@ begin
   FForm.Iniciar(FIni);
   AssertEquals('arquivo de serviços padrão', ExtractFilePath(ParamStr(0)),
     ExtractFilePath(FForm.ACBrConsultaCNPJ1.IniServicos));
+end;
+
+procedure TTesteFrmEmissaoNFe.TestValorLiquido;
+begin
+  PreencherItem;
+  FForm.speProdVUnComLiq.Value := 9.1234;
+  FForm.btnItemCalcularClick(nil);
+  AssertEquals('valor líquido calculado', 18.25, FForm.speProdVProdLiq.Value, 0.001);
+  AssertEquals('unitário líquido gravado', 9.1234, FForm.Emissao.NFe.Det[0].Prod.vUnComLiq, 0.00001);
+  FForm.pgcNFe.ActivePage := FForm.tabTotais;
+  FForm.pgcNFeChange(nil);
+  AssertEquals('total líquido', 18.25, FForm.speTotVProdLiqTot.Value, 0.001);
+end;
+
+procedure TTesteFrmEmissaoNFe.TestICMSPrevisto;
+var
+  Det: TDetCollectionItem;
+begin
+  PreencherItem;
+  AssertFalse('venda: NB01 indisponível', FForm.chkICMSPrevisto.Enabled);
+  SelecionarCodigo(FForm.cbxIdeFinNFe, '6');
+  FForm.cbxIdeFinNFeChange(nil);
+  SelecionarCodigo(FForm.cbxIdeTpNFDebito, '06');
+  FForm.cbxAjustarTelaChange(nil);
+  AssertTrue('débito 06: NB01 disponível', FForm.chkICMSPrevisto.Enabled);
+
+  FForm.chkICMSPrevisto.Checked := True;
+  FForm.speICMSVICMSPrevisto.Value := 3.78;
+  AssertFalse('grupo ICMS desabilitado', FForm.grpICMS.Enabled);
+  AssertTrue('valor previsto habilitado', FForm.speICMSVICMSPrevisto.Enabled);
+  FForm.LerTela;
+  Det := FForm.Emissao.NFe.Det[0];
+  AssertTrue('CST do NB01', Det.Imposto.ICMS.CST = cstICMSPrevisto);
+  AssertEquals('ICMS previsto', 3.78, Det.Imposto.ICMS.vICMSPrevisto, 0.001);
+
+  // recarregado do item, o grupo continua marcado
+  FForm.SelecionarItem(-1);
+  FForm.SelecionarItem(0);
+  AssertTrue('marcado ao recarregar', FForm.chkICMSPrevisto.Checked);
+
+  FForm.chkICMSPrevisto.Checked := False;
+  FForm.LerTela;
+  AssertTrue('volta ao CST do regime', Det.Imposto.ICMS.CST = cst00);
+  AssertEquals('ICMS previsto limpo', 0, Det.Imposto.ICMS.vICMSPrevisto, 0.001);
+  AssertTrue('grupo ICMS habilitado', FForm.grpICMS.Enabled);
+end;
+
+procedure TTesteFrmEmissaoNFe.TestCompraGovernamental;
+var
+  Nota: TNFe;
+begin
+  PreencherItem;
+  AssertFalse('sem ente: operação desabilitada', FForm.cbxIdeTpOperGov.Enabled);
+  SelecionarCodigo(FForm.cbxIdeTpEnteGov, '1');
+  FForm.cbxAjustarTelaChange(nil);
+  AssertTrue('com ente: redução habilitada', FForm.speIdePRedutor.Enabled);
+  AssertTrue('com ente: operação habilitada', FForm.cbxIdeTpOperGov.Enabled);
+  FForm.speIdePRedutor.Value := 10;
+  SelecionarCodigo(FForm.cbxIdeTpOperGov, '4');
+  FForm.cbxAjustarTelaChange(nil);
+  AssertTrue('tpOperGov 4: NB01 disponível', FForm.chkICMSPrevisto.Enabled);
+
+  Nota := FForm.Emissao.NFe;
+  AssertTrue('ente gravado', Nota.Ide.gCompraGov.tpEnteGov = tcgUniao);
+  AssertEquals('redução gravada', 10, Nota.Ide.gCompraGov.pRedutor, 0.0001);
+  AssertTrue('operação gravada', Nota.Ide.gCompraGov.tpOperGov = togRecebimentoPagFornecPosterior);
+
+  FForm.CarregarTela;
+  AssertEquals('operação recarregada', '4', CodigoSelecionado(FForm.cbxIdeTpOperGov));
 end;
 
 initialization

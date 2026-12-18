@@ -43,6 +43,8 @@ geram exceção.
 `CalcularItem`:
 
 - `vProd = qCom × vUnCom` quando quantidade e unitário são maiores que zero (a complementar de valor mantém o `vProd` informado).
+- `vProdLiq = qCom × vUnComLiq` quando o valor unitário líquido (sem tributos, NT 2026.008) é informado. O unitário
+  líquido não é calculado: depende de quais tributos compõem o preço e deve ser informado.
 - Sem unidade tributável própria, `uTrib`/`qTrib`/`vUnTrib` repetem os comerciais (rejeição 630).
 - Base = `vProd − vDesc + vFrete + vSeg + vOutro`.
 - ICMS próprio só para CST 00, 10, 20, 51, 70 e 90 (CSOSN 900 no Simples): `vBC = Base × (1 − pRedBC%)`, `vICMS = vBC × pICMS%`; FCP sobre a mesma base.
@@ -50,6 +52,8 @@ geram exceção.
 - IPI: `vBC = vProd + frete + seguro + outros`, `vIPI = vBC × pIPI%`.
 - ICMS-ST para CST 10, 30, 70 e 90 (CSOSN 201, 202, 203 e 900): `vBCST = (Base + vIPI) × (1 + MVA%) × (1 − pRedBCST%)`, `vICMSST = vBCST × pICMSST% − vICMS` (nunca negativo).
 - PIS, COFINS, IBS estadual, IBS municipal e CBS: sobre a Base, quando a alíquota é maior que zero.
+- Item com o grupo ICMS previsto no pagamento antecipado (CST `cstICMSPrevisto`, ver abaixo): não calcula ICMS nem
+  ICMS-ST e zera base, ICMS, FCP, ST, crédito do Simples e desoneração, que não existem no XML desse grupo.
 - Valores arredondados com `RoundABNT` em 2 casas.
 
 As bases de PIS/COFINS e IBS/CBS são simplificadas (não excluem o ICMS nem outros tributos). Para operações em que a
@@ -65,6 +69,24 @@ legislação exige outra base, ajuste os valores do item depois de calcular.
 - vBC, vICMS, vBCST, vST, FCP, FCP-ST e vProd somam só os itens com `indTot = 1`.
 - `vNF = vProd + vST + vFrete + vSeg + vOutro + vII + vIPI + vFCPST + vIPIDevol − vDesc − vICMSDeson`.
 - Na finalidade normal, `pag.vTroco` recebe o que os pagamentos excederem `vNF`.
+- `Total.vProdLiqTot` soma o `vProdLiq` de todos os itens, inclusive os com `indTot = 0` (regra W01a-20). Com zero o
+  ACBr não gera a tag.
+
+### NT 2026.008 (valor líquido e ICMS previsto)
+
+O ACBr já gera e lê as tags da NT; as regras de validação são feitas aqui (ver Validação).
+
+| Campo (tag) | No ACBr | Observação |
+|-------------|---------|------------|
+| `vUnComLiq` (I11b) e `vProdLiq` (I11c) | `Det.Prod.vUnComLiq` / `vProdLiq` | Opcionais por enquanto (I11c-10 é implementação futura); o ACBr só gera cada tag com valor diferente de zero |
+| `vProdLiqTot` (W01a) | `Total.vProdLiqTot` | Calculado por `CalcularTotais` |
+| `ICMSPrevistoPagtoAntecip/vICMSPrevisto` (NB01/NB02) | `ICMS.CST = cstICMSPrevisto` e `ICMS.vICMSPrevisto` | Substitui o grupo ICMS do item, em qualquer regime; informe 0 quando não houver ICMS no fornecimento |
+
+`EhPagamentoAntecipado(NFe)` indica os cenários do grupo NB01: nota de débito `tpNFDebito = 06 - Pagamento
+antecipado` ou `gCompraGov.tpOperGov = 4 - Recebimento do pagamento com fornecimento posterior`. Na nota de débito 06
+o ACBr gera o ICMS do item somente com esse grupo (regra B25-80, exceção 4).
+
+As regras VB01-10/VB01-20 (composição do `vItem`) são implementação futura na NT e não são verificadas.
 
 ### XML
 
@@ -92,6 +114,7 @@ Regras próprias (complementam as do ACBr):
 | Identificação | Contingência (tipo de emissão diferente de normal) exige data/hora de entrada e justificativa de 15 a 256 caracteres |
 | Identificação | Intermediador: obrigatório o indicador nas operações não presenciais (presença 2, 3, 4 e 9) e proibido nas demais; com intermediador, CNPJ válido e identificador obrigatórios |
 | Identificação | Nota de crédito/débito exige o tipo de crédito/débito e é exclusiva da NF-e |
+| Compra governamental | Com qualquer campo de `Ide.gCompraGov` informado: tipo de ente (`tpEnteGov`), tipo de operação (`tpOperGov`) e percentual de redução (`pRedutor`) maior que 0 e até 100. O ACBr só gera o grupo com `pRedutor > 0`; sem ele o `tpOperGov` não chega ao XML |
 | Emitente | CNPJ/CPF válido, razão social, IE válida para a UF, endereço completo, município com 7 dígitos, UF válida |
 | Destinatário | NF-e exige CNPJ/CPF ou identificação de estrangeiro (NFC-e aceita consumidor não identificado) |
 | Destinatário | CNPJ/CPF válido e nome; contribuinte exige IE válida; isento não informa IE; não contribuinte exige consumidor final (rejeição 696) |
@@ -101,6 +124,11 @@ Regras próprias (complementam as do ACBr):
 | Itens | Percentual devolvido entre 0 e 100; IPI devolvido só na devolução |
 | Itens (aviso) | Na devolução, CFOP fora da lista `CFOPS_DEVOLUCAO` |
 | Pagamento | Ajuste só com "90 - Sem pagamento" (a devolução é validada pelo ACBr, 871); "90" com valor zero; "99 - Outros" com descrição; cartão de crédito/débito com tipo de integração |
+| Itens | `vUnComLiq` e `vProdLiq` informados juntos (a sequência I11a do schema exige os dois) |
+| Itens | I11c-20 (rejeição 1279): na finalidade normal, `vProdLiq` igual a `vUnComLiq × qCom`, com tolerância de 0,01 |
+| Totais | W01a-10 (1282): item com `vProdLiq` exige `vProdLiqTot`; W01a-20 (1283): `vProdLiqTot` igual à soma dos `vProdLiq` |
+| Itens | NB01-10 (1280): ICMS previsto não existe na NFC-e; NB01-20 (1280): só no pagamento antecipado (`EhPagamentoAntecipado`) |
+| Itens | NB01-30 (1281): no pagamento antecipado da NF-e, item sem ICMS previsto. É **aviso** antes da vigência e **erro** com emissão a partir de 01/02/2027 em homologação e 01/03/2027 em produção |
 
 Em seguida chama `GerarXML` (para montar a chave) e `NotaFiscal.ValidarRegrasdeNegocios` do ACBr. As rejeições
 retornadas entram como erros do grupo `SEFAZ` (ex.: `SEFAZ: 321-Rejeição: NF-e devolução não possui NF referenciada`).
@@ -136,6 +164,7 @@ um mock.
 |--------|-----------|
 | `EhCFOPDevolucao(CFOP)` | CFOP está em `CFOPS_DEVOLUCAO` |
 | `EhSimplesNacional(NFe)` | CRT 1, 2 ou 4 (usa CSOSN no ICMS) |
+| `EhPagamentoAntecipado(NFe)` | Débito 06 ou `tpOperGov` 4: cenários do grupo ICMS previsto (NT 2026.008) |
 
 Constantes `MODELO_NFE` (55) e `MODELO_NFCE` (65).
 
@@ -154,4 +183,8 @@ um INI em memória com o emitente do XML de exemplo e `TEmissaoNFeMock`, que sob
 certificado) e `EnviarSEFAZ` (devolve o `cStat` configurado). Cobre: nova nota e emitente, regras de NFC-e/NF-e,
 finalidade, destino da operação, padrões de item, cálculo (inclusive ST), totais e troco, nota válida segundo as
 regras próprias e as do ACBr, CFOP incompatível, devolução sem referência, ajuste com pagamento, IE do destinatário,
-intermediador, nota de crédito, XML salvo e recarregado e emissão autorizada e rejeitada.
+intermediador, nota de crédito, XML salvo e recarregado e emissão autorizada e rejeitada. Da NT 2026.008: cálculo do
+valor líquido e do total líquido, valor líquido gravado e relido do XML, regras I11c-20 (com tolerância e finalidade),
+W01a-10, W01a-20 e o par `vUnComLiq`/`vProdLiq`; `EhPagamentoAntecipado`, cálculo do item com ICMS previsto, grupo
+NB01 no XML, NB01-10, NB01-20 e NB01-30 (aviso e erro conforme data e ambiente). Compra governamental incompleta e
+completa, com `tpOperGov` 4 e ICMS previsto no XML e relidos.

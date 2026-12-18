@@ -259,6 +259,20 @@ importadas só são gravadas na nova tabela ao reimportar o XML.
 `CREDPRESIBSZFM_`), `pDevol`, `vIPIDevol`, `infAdProd`, `obsCont`, `obsFisco` e `vItem`. A lista
 `DFeReferenciado` fica em `NFE_DET_DFEREF`.
 
+### Colunas da NT 2026.008 (valor líquido e ICMS previsto)
+
+| Tabela    | Coluna               | Tipo            | Origem no ACBr                  |
+|-----------|----------------------|-----------------|---------------------------------|
+| `NFE_CAB` | `TOT_VPRODLIQTOT`    | `NUMERIC(15,2)` | `Total.vProdLiqTot`             |
+| `NFE_DET` | `VUNCOMLIQ`          | `NUMERIC(21,10)`| `Prod.vUnComLiq`                |
+| `NFE_DET` | `VPRODLIQ`           | `NUMERIC(15,2)` | `Prod.vProdLiq`                 |
+| `NFE_DET` | `ICMS_VICMSPREVISTO` | `NUMERIC(15,2)` | `Imposto.ICMS.vICMSPrevisto`    |
+
+No DDL as colunas ficam junto das relacionadas (`TOT_VNFTOT`, `VPROD`, `ICMS_VICMSDESON`); nos `cmdInsNFe*`, nos
+parâmetros e nos campos persistentes (`Index` 243 em `qryNFeCab` e 301 a 303 em `qryNFeDet`) ficam no fim, para não
+renumerar os existentes. O item com o grupo `ICMSPrevistoPagtoAntecip` tem `ICMS_CST = 'IP'` (código do ACBr).
+O banco é criado em memória a cada execução (`ZConnection1.Database = ':memory:'`), por isso não há migração.
+
 ### Coleções não persistidas
 
 As coleções abaixo não possuem tabela própria neste DDL:
